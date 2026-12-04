@@ -7,12 +7,11 @@ const MOVES := {
 }
 const CHARGE_COINS := 3
 const SWING_TIME := 0.32
-const PIVOT := Vector2(22, 37)
-const HALF := Vector2(33, 33)
-const DASH_ANGLE := 1.0
-const TIP_DIR := Vector2(-21, 26)
-const WINDUP_ANGLE := 2.5
-const FOLLOW_ANGLE := -0.4
+const HAND := Vector2(4, -8)
+const REST_ANGLE := 0.55
+const DASH_ANGLE := 1.45
+const WINDUP_ANGLE := -1.7
+const FOLLOW_ANGLE := 2.6
 
 @export var anchor_scene: PackedScene
 
@@ -38,10 +37,8 @@ var queued := Vector2i.ZERO
 var pending_tether := false
 
 var sprite: Node2D
-var body: Sprite2D
+var body: AnimatedSprite2D
 var sword: Sprite2D
-var leg_l: Sprite2D
-var leg_r: Sprite2D
 var trail: Node2D
 var flip := 1.0
 var walk_amt := 0.0
@@ -68,17 +65,26 @@ func _ready() -> void:
 		old.queue_free()
 	sprite = Node2D.new()
 	add_child(sprite)
-	leg_r = _part("leg_r")
-	leg_l = _part("leg_l")
-	body = _part("body")
+	var hero: String = GameData.pal().hero_anim
+	body = AnimatedSprite2D.new()
+	body.sprite_frames = GameData.sprite_frames({"idle": hero + "_idle_anim", "run": hero + "_run_anim"})
+	body.centered = false
+	var size: Vector2 = body.sprite_frames.get_frame_texture("idle", 0).get_size()
+	body.offset = Vector2(-floor(size.x / 2.0), -size.y)
+	body.play("idle")
+	sprite.add_child(body)
 	trail = Node2D.new()
 	trail.draw.connect(_draw_trail)
 	sprite.add_child(trail)
-	sword = _part("sword")
-	sword.offset = -PIVOT
-	sword.position = PIVOT - HALF
-	sprite.scale = Vector2.ONE * (44.0 / 66.0)
-	sprite.position = Vector2(0, 14.0 - 22.0)
+	sword = Sprite2D.new()
+	sword.texture = load("res://anim/weapon_regular_sword.png")
+	sword.centered = false
+	sword.offset = Vector2(-5, -18)
+	sword.position = HAND
+	sword.rotation = REST_ANGLE
+	sprite.add_child(sword)
+	sprite.scale = Vector2(2, 2)
+	sprite.position = Vector2(0, 14)
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	if game == null:
@@ -153,7 +159,7 @@ func _physics_process(delta: float) -> void:
 func try_move(d: Vector2i) -> void:
 	facing = d
 	if d.x != 0:
-		flip = -1.0 if d.x > 0 else 1.0
+		flip = -1.0 if d.x < 0 else 1.0
 	var target := cell + d
 	is_moving = true
 	if game.is_wall(target):
@@ -319,34 +325,21 @@ func enter_portal(at: Vector2) -> void:
 	tw.tween_property(self, "scale", Vector2.ZERO, 0.7).set_ease(Tween.EASE_IN)
 
 
-func _part(name: String) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.texture = load("res://anim/knight_%s_%s.png" % [GameData.biome, name])
-	sp.centered = false
-	sp.position = -HALF
-	sprite.add_child(sp)
-	return sp
-
-
 func _animate(delta: float) -> void:
 	var walking: bool = (is_moving or step_grace > 0.0) and not dashing
 	walk_amt = move_toward(walk_amt, 1.0 if walking else 0.0, delta * 7.0)
 	walk_phase += delta * 15.0 * walk_amt
-	var s := sin(walk_phase)
-	var lift := 3.5 * walk_amt
-	leg_l.position = -HALF + Vector2(-2.0 * s * walk_amt, -max(0.0, s) * lift)
-	leg_r.position = -HALF + Vector2(2.0 * s * walk_amt, -max(0.0, -s) * lift)
-	var bob := -absf(s) * 1.5 * walk_amt + sin(t * 3.5) * 0.6 * (1.0 - walk_amt)
-	body.position = -HALF + Vector2(0, bob)
-	sword.position = PIVOT - HALF + Vector2(0, bob)
-	var target := sin(t * 2.0) * 0.04 + s * 0.12 * walk_amt
+	body.play("run" if walking else "idle")
+	body.speed_scale = 1.4 if haste > 0.0 else 1.0
+	sword.position = HAND + Vector2(0, -absf(sin(walk_phase)) * walk_amt + sin(t * 3.5) * 0.4 * (1.0 - walk_amt))
+	var target := REST_ANGLE + sin(t * 2.0) * 0.05 + sin(walk_phase) * 0.15 * walk_amt
 	if dashing:
 		target = DASH_ANGLE
 	if swing_t > 0.0:
 		swing_t = max(0.0, swing_t - delta)
 		var k := 1.0 - swing_t / SWING_TIME
 		if k < 0.28:
-			sword.rotation = lerpf(0.0, WINDUP_ANGLE, ease(k / 0.28, 0.4))
+			sword.rotation = lerpf(REST_ANGLE, WINDUP_ANGLE, ease(k / 0.28, 0.4))
 			slash_from = sword.rotation
 		elif k < 0.5:
 			sword.rotation = lerpf(WINDUP_ANGLE, FOLLOW_ANGLE, ease((k - 0.28) / 0.22, 2.2))
@@ -362,19 +355,18 @@ func _animate(delta: float) -> void:
 func _draw_trail() -> void:
 	if trail_alpha <= 0.0:
 		return
-	var base := Vector2(TIP_DIR.x, TIP_DIR.y).angle()
-	var a0 := base + sword.rotation
-	var a1 := base + slash_from
+	var a0 := sword.rotation - PI / 2.0
+	var a1 := slash_from - PI / 2.0
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var steps := 16
-	var c := Color(1.0, 0.93, 0.78)
+	var c := Color(1.0, 0.95, 0.82)
 	for i in steps + 1:
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 36.0)
+		pts.append(sword.position + Vector2.from_angle(a) * 19.0)
 		cols.append(Color(c, trail_alpha * (1.0 - float(i) / steps)))
 	for i in range(steps, -1, -1):
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 14.0)
+		pts.append(sword.position + Vector2.from_angle(a) * 7.0)
 		cols.append(Color(c, 0.0))
 	trail.draw_polygon(pts, cols)

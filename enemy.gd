@@ -20,7 +20,7 @@ var windup := 0.0
 var charge_cd := 1.5
 var charge_dir := Vector2i.ZERO
 var dead := false
-var sprite: Sprite2D
+var sprite: AnimatedSprite2D
 var sprite_home := Vector2.ZERO
 var move_tw: Tween
 
@@ -43,30 +43,43 @@ func _ready() -> void:
 	var timer := get_node_or_null("Timer")
 	if timer:
 		timer.stop()
-	sprite = get_node_or_null("Sprite2D")
-	if sprite == null:
-		sprite = Sprite2D.new()
-		add_child(sprite)
+	var old_sprite := get_node_or_null("Sprite2D")
+	if old_sprite:
+		old_sprite.hide()
 	var p := GameData.pal()
+	var size := 2.0
+	var anims := {"idle": p.slime_anim + "_anim"}
 	match kind:
 		"goblin":
 			hp = 2
-			GameData.fit_sprite(sprite, GameData.art(p.goblin), 36.0, 14.0)
+			size = 3.0
+			anims = {"idle": "goblin_idle_anim", "run": "goblin_run_anim"}
 		"big":
 			hp = 2
-			GameData.fit_sprite(sprite, GameData.art(p.slime), 34.0, 13.0)
-			sprite.modulate = Color(0.85, 0.65, 1.0)
+			size = 2.5
 		"king":
 			hp = 14
-			GameData.fit_sprite(sprite, GameData.art(p.slime), 66.0, 14.0)
-			sprite.modulate = Color(1.0, 0.85, 0.4)
+			size = 4.0
 			var crown = load("res://gfx.gd").new()
 			crown.kind = "crown"
 			crown.color = Color(1.0, 0.8, 0.2)
-			crown.position = Vector2(0, -50)
+			crown.position = Vector2(0, -54)
 			add_child(crown)
-		_:
-			GameData.fit_sprite(sprite, GameData.art(p.slime), 25.0, 13.0)
+	sprite = AnimatedSprite2D.new()
+	sprite.sprite_frames = GameData.sprite_frames(anims)
+	sprite.centered = false
+	var fs: Vector2 = sprite.sprite_frames.get_frame_texture("idle", 0).get_size()
+	sprite.offset = Vector2(-floor(fs.x / 2.0), -fs.y)
+	sprite.position = Vector2(0, 13)
+	sprite.scale = Vector2(size, size)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if kind == "big":
+		sprite.modulate = Color(0.85, 0.65, 1.0)
+	elif kind == "king":
+		sprite.modulate = Color(1.0, 0.85, 0.4)
+	add_child(sprite)
+	sprite.play("idle")
+	sprite.frame = randi() % 4
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	max_hp = hp
@@ -125,7 +138,9 @@ func _physics_process(delta: float) -> void:
 			game.king_summon(cell)
 
 	if kind == "goblin":
-		sprite.flip_h = game.player.position.x > position.x
+		sprite.flip_h = game.player.position.x < position.x
+		var moving: bool = windup > 0.0 or charge_cd > 2.4
+		sprite.play("run" if moving else "idle")
 		charge_cd = max(0.0, charge_cd - delta)
 		if windup > 0.0:
 			windup -= delta
@@ -139,7 +154,7 @@ func _physics_process(delta: float) -> void:
 			charge_cd = 3.0
 			return
 	else:
-		sprite.flip_h = game.player.position.x < position.x
+		sprite.flip_h = game.player.position.x > position.x
 
 	step_cd -= delta
 	if step_cd <= 0.0:

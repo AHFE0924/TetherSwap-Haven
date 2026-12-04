@@ -19,8 +19,8 @@ var PALETTES := {
 		"wall": Color("7a4332"), "wall_top": Color("a05a3f"), "wall_dark": Color("2e1611"),
 		"accent": Color("ff8a3d"), "hazard": Color("ff6a1f"), "pit": Color("260a05"),
 		"panel": Color("241210"), "panel_hi": Color("4a231a"), "text": Color("ffe9d6"),
-		"hero": "res://fire-removebg-preview.png", "slime": "res://slimec.png",
-		"goblin": "res://goblin_cyan.webp", "goo": Color("2fe0e6"), "goblin_goo": Color("4fc28a"),
+		"hero": "res://anim/knight_m_idle_anim_f0.png", "hero_anim": "knight_m", "slime": "res://anim/swampy_anim_f0.png", "slime_anim": "swampy",
+		"goblin": "res://anim/goblin_idle_anim_f0.png", "goo": Color("8fd94a"), "goblin_goo": Color("4f9a5a"),
 	},
 	"ice": {
 		"name": "ICE",
@@ -28,8 +28,8 @@ var PALETTES := {
 		"wall": Color("3f729a"), "wall_top": Color("62a3cf"), "wall_dark": Color("12283b"),
 		"accent": Color("5cd6ff"), "hazard": Color("8af0ff"), "pit": Color("04121f"),
 		"panel": Color("0d1c2c"), "panel_hi": Color("1c3d5c"), "text": Color("e2f4ff"),
-		"hero": "res://cold-removebg-preview.png", "slime": "res://slime-removebg-preview (1).png",
-		"goblin": "res://goblin_red.png", "goo": Color("c0503a"), "goblin_goo": Color("d0484a"),
+		"hero": "res://anim/knight_f_idle_anim_f0.png", "hero_anim": "knight_f", "slime": "res://anim/muddy_anim_f0.png", "slime_anim": "muddy",
+		"goblin": "res://anim/goblin_idle_anim_f0.png", "goo": Color("9a7464"), "goblin_goo": Color("4f9a5a"),
 	},
 }
 
@@ -68,6 +68,21 @@ func _ready() -> void:
 
 
 var _sfx := {}
+var _frames_cache := {}
+
+
+func sprite_frames(anims: Dictionary) -> SpriteFrames:
+	var key := str(anims)
+	if not _frames_cache.has(key):
+		var sf := SpriteFrames.new()
+		sf.remove_animation("default")
+		for anim in anims:
+			sf.add_animation(anim)
+			sf.set_animation_speed(anim, 12.0 if anim == "run" else 7.0)
+			for i in 4:
+				sf.add_frame(anim, load("res://anim/%s_f%d.png" % [anims[anim], i]))
+		_frames_cache[key] = sf
+	return _frames_cache[key]
 var _music: AudioStreamPlayer
 var _fade: ColorRect
 var _fading := false

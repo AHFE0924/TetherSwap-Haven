@@ -88,9 +88,10 @@ Pick one on the menu. It changes the colours, your knight and the enemies.
 
 ## Animation and effects
 
-All animation is done in code with tweens and particles, using the existing art.
+The knights, slimes, goblins and coins use hand-drawn frame animation from [DungeonTileset II by 0x72](https://0x72.itch.io/dungeontileset-ii) (CC0). Each one has its own idle loop, and the knight and goblins have run cycles. Code adds tweens and particles on top.
 
-- The knight is a rig of four parts (body, two legs, sword) moved by code every frame, so the motion is smooth instead of frame-by-frame. Walking lifts the legs in turn and bobs the body. The slash raises the sword, swings it down through a fading smear and settles back. The tether dash thrusts the sword forward and leaves fading afterimages.
+- The knight plays its run cycle while moving and its idle loop while standing. The sword is a separate piece turned smoothly by code. The slash raises the sword, swings it through a fading smear and settles back. The tether dash thrusts the sword forward and leaves fading afterimages.
+- Goblins switch to their run cycle when they wind up and charge. Coins spin.
 - The knight also breathes while standing still, kicks up dust, spins into the portal at the end of a level and spins away on a game over.
 - Slimes jiggle and hop. They freeze in place under the Freeze power-up.
 - Defeated enemies burst into goo in their own colour and leave a splat on the floor that fades away.
@@ -124,6 +125,8 @@ To swap a sound, replace its `.ogg` file and keep the name.
 | `roar.ogg`, `summon.ogg` | Slime King appears or dies, Slime King calls slimes | Kenney Sci-Fi Sounds, Digital Audio (CC0) |
 | `blip.ogg`, `click.ogg` | Story text typing, any button | Kenney Interface Sounds (CC0) |
 
+Character art and animation frames: [DungeonTileset II](https://0x72.itch.io/dungeontileset-ii) by 0x72 (CC0).
+
 CC0 means free to use for anything, with no credit required.
 
 ## What we built
@@ -142,7 +145,7 @@ This is the list of changes made to the first version of the game.
 10. **Dungeon look.** Panels and buttons are framed in carved stone blocks, a brick wall sits behind the menu and around the arena, and two torches flicker beside the title. All of it is drawn in code.
 11. **Art fixes.** Sprites are cropped and sized in code. Pictures with a white background get the background cut out when they load.
 12. **Story.** Eight chapters of dialogue with portraits, a boss fight against Glob the Slime King on level 8, and an ending.
-13. **Animation.** A smooth code-driven knight rig for walking and sword swings, dash afterimages, breathing, hopping, squash and stretch, particles, goo splats, hit-stop, camera zoom and screen fades.
+13. **Animation.** Hand-drawn idle and run cycles for the knight, goblins, slimes and coins, a code-swung sword with a smear trail, dash afterimages, breathing, hopping, squash and stretch, particles, goo splats, hit-stop, camera zoom and screen fades.
 14. **Sound.** Music for the menu, each biome, the boss and the ending, plus sound effects for every action.
 
 ## Files
@@ -162,8 +165,7 @@ This is the list of changes made to the first version of the game.
 | `story.gd` | All the story lines, and which level each scene plays before |
 | `dialogue.gd` | The dialogue box: portrait, name, typing text |
 | `audio/` | Music and sound effects |
-| `anim/knight_<biome>_<part>.png` | The knight cut into body, left leg, right leg and sword for the animation rig |
-| `tools/make_knight_anim.py` | Cuts the original knight pictures into those parts. Run `python3 tools/make_knight_anim.py` from the project folder if the knight art changes (needs Python with Pillow) |
+| `anim/*_f0.png` to `*_f3.png` | Animation frames for the knights, goblins, slimes and coins, plus the two swords. From DungeonTileset II by 0x72 (CC0) |
 | `main.tscn`, `menu.tscn` | The two scenes. Both are almost empty because the scripts build everything |
 | `player.tscn`, `enemy.tscn`, `coin.tscn`, `hazard.tscn` | Small scenes for each object |
 
@@ -179,8 +181,7 @@ Not used any more, but still in the folder: `wall.tscn`, `anchor.tscn`, `collisi
 
 The full code for every script is below. Click a file name to open it.
 
-<details>
-<summary><code>GameData.gd</code></summary>
+<details><summary><code>GameData.gd</code></summary>
 
 ```gdscript
 extends Node
@@ -204,8 +205,8 @@ var PALETTES := {
 		"wall": Color("7a4332"), "wall_top": Color("a05a3f"), "wall_dark": Color("2e1611"),
 		"accent": Color("ff8a3d"), "hazard": Color("ff6a1f"), "pit": Color("260a05"),
 		"panel": Color("241210"), "panel_hi": Color("4a231a"), "text": Color("ffe9d6"),
-		"hero": "res://fire-removebg-preview.png", "slime": "res://slimec.png",
-		"goblin": "res://goblin_cyan.webp", "goo": Color("2fe0e6"), "goblin_goo": Color("4fc28a"),
+		"hero": "res://anim/knight_m_idle_anim_f0.png", "hero_anim": "knight_m", "slime": "res://anim/swampy_anim_f0.png", "slime_anim": "swampy",
+		"goblin": "res://anim/goblin_idle_anim_f0.png", "goo": Color("8fd94a"), "goblin_goo": Color("4f9a5a"),
 	},
 	"ice": {
 		"name": "ICE",
@@ -213,8 +214,8 @@ var PALETTES := {
 		"wall": Color("3f729a"), "wall_top": Color("62a3cf"), "wall_dark": Color("12283b"),
 		"accent": Color("5cd6ff"), "hazard": Color("8af0ff"), "pit": Color("04121f"),
 		"panel": Color("0d1c2c"), "panel_hi": Color("1c3d5c"), "text": Color("e2f4ff"),
-		"hero": "res://cold-removebg-preview.png", "slime": "res://slime-removebg-preview (1).png",
-		"goblin": "res://goblin_red.png", "goo": Color("c0503a"), "goblin_goo": Color("d0484a"),
+		"hero": "res://anim/knight_f_idle_anim_f0.png", "hero_anim": "knight_f", "slime": "res://anim/muddy_anim_f0.png", "slime_anim": "muddy",
+		"goblin": "res://anim/goblin_idle_anim_f0.png", "goo": Color("9a7464"), "goblin_goo": Color("4f9a5a"),
 	},
 }
 
@@ -253,6 +254,21 @@ func _ready() -> void:
 
 
 var _sfx := {}
+var _frames_cache := {}
+
+
+func sprite_frames(anims: Dictionary) -> SpriteFrames:
+	var key := str(anims)
+	if not _frames_cache.has(key):
+		var sf := SpriteFrames.new()
+		sf.remove_animation("default")
+		for anim in anims:
+			sf.add_animation(anim)
+			sf.set_animation_speed(anim, 12.0 if anim == "run" else 7.0)
+			for i in 4:
+				sf.add_frame(anim, load("res://anim/%s_f%d.png" % [anims[anim], i]))
+		_frames_cache[key] = sf
+	return _frames_cache[key]
 var _music: AudioStreamPlayer
 var _fade: ColorRect
 var _fading := false
@@ -701,8 +717,7 @@ func pixel_font() -> FontFile:
 
 </details>
 
-<details>
-<summary><code>main.gd</code></summary>
+<details><summary><code>main.gd</code></summary>
 
 ```gdscript
 extends Node2D
@@ -1434,8 +1449,7 @@ func float_text(pos: Vector2, text: String, color: Color) -> void:
 
 </details>
 
-<details>
-<summary><code>story.gd</code></summary>
+<details><summary><code>story.gd</code></summary>
 
 ```gdscript
 extends RefCounted
@@ -1512,8 +1526,7 @@ static func lines_for(key) -> Array:
 
 </details>
 
-<details>
-<summary><code>dialogue.gd</code></summary>
+<details><summary><code>dialogue.gd</code></summary>
 
 ```gdscript
 extends CanvasLayer
@@ -1690,8 +1703,7 @@ func _finish() -> void:
 
 </details>
 
-<details>
-<summary><code>board.gd</code></summary>
+<details><summary><code>board.gd</code></summary>
 
 ```gdscript
 extends Node2D
@@ -1730,8 +1742,7 @@ func _draw() -> void:
 
 </details>
 
-<details>
-<summary><code>player.gd</code></summary>
+<details><summary><code>player.gd</code></summary>
 
 ```gdscript
 extends Area2D
@@ -1743,12 +1754,11 @@ const MOVES := {
 }
 const CHARGE_COINS := 3
 const SWING_TIME := 0.32
-const PIVOT := Vector2(22, 37)
-const HALF := Vector2(33, 33)
-const DASH_ANGLE := 1.0
-const TIP_DIR := Vector2(-21, 26)
-const WINDUP_ANGLE := 2.5
-const FOLLOW_ANGLE := -0.4
+const HAND := Vector2(4, -8)
+const REST_ANGLE := 0.55
+const DASH_ANGLE := 1.45
+const WINDUP_ANGLE := -1.7
+const FOLLOW_ANGLE := 2.6
 
 @export var anchor_scene: PackedScene
 
@@ -1774,10 +1784,8 @@ var queued := Vector2i.ZERO
 var pending_tether := false
 
 var sprite: Node2D
-var body: Sprite2D
+var body: AnimatedSprite2D
 var sword: Sprite2D
-var leg_l: Sprite2D
-var leg_r: Sprite2D
 var trail: Node2D
 var flip := 1.0
 var walk_amt := 0.0
@@ -1804,17 +1812,26 @@ func _ready() -> void:
 		old.queue_free()
 	sprite = Node2D.new()
 	add_child(sprite)
-	leg_r = _part("leg_r")
-	leg_l = _part("leg_l")
-	body = _part("body")
+	var hero: String = GameData.pal().hero_anim
+	body = AnimatedSprite2D.new()
+	body.sprite_frames = GameData.sprite_frames({"idle": hero + "_idle_anim", "run": hero + "_run_anim"})
+	body.centered = false
+	var size: Vector2 = body.sprite_frames.get_frame_texture("idle", 0).get_size()
+	body.offset = Vector2(-floor(size.x / 2.0), -size.y)
+	body.play("idle")
+	sprite.add_child(body)
 	trail = Node2D.new()
 	trail.draw.connect(_draw_trail)
 	sprite.add_child(trail)
-	sword = _part("sword")
-	sword.offset = -PIVOT
-	sword.position = PIVOT - HALF
-	sprite.scale = Vector2.ONE * (44.0 / 66.0)
-	sprite.position = Vector2(0, 14.0 - 22.0)
+	sword = Sprite2D.new()
+	sword.texture = load("res://anim/weapon_regular_sword.png")
+	sword.centered = false
+	sword.offset = Vector2(-5, -18)
+	sword.position = HAND
+	sword.rotation = REST_ANGLE
+	sprite.add_child(sword)
+	sprite.scale = Vector2(2, 2)
+	sprite.position = Vector2(0, 14)
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	if game == null:
@@ -1889,7 +1906,7 @@ func _physics_process(delta: float) -> void:
 func try_move(d: Vector2i) -> void:
 	facing = d
 	if d.x != 0:
-		flip = -1.0 if d.x > 0 else 1.0
+		flip = -1.0 if d.x < 0 else 1.0
 	var target := cell + d
 	is_moving = true
 	if game.is_wall(target):
@@ -2055,34 +2072,21 @@ func enter_portal(at: Vector2) -> void:
 	tw.tween_property(self, "scale", Vector2.ZERO, 0.7).set_ease(Tween.EASE_IN)
 
 
-func _part(name: String) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.texture = load("res://anim/knight_%s_%s.png" % [GameData.biome, name])
-	sp.centered = false
-	sp.position = -HALF
-	sprite.add_child(sp)
-	return sp
-
-
 func _animate(delta: float) -> void:
 	var walking: bool = (is_moving or step_grace > 0.0) and not dashing
 	walk_amt = move_toward(walk_amt, 1.0 if walking else 0.0, delta * 7.0)
 	walk_phase += delta * 15.0 * walk_amt
-	var s := sin(walk_phase)
-	var lift := 3.5 * walk_amt
-	leg_l.position = -HALF + Vector2(-2.0 * s * walk_amt, -max(0.0, s) * lift)
-	leg_r.position = -HALF + Vector2(2.0 * s * walk_amt, -max(0.0, -s) * lift)
-	var bob := -absf(s) * 1.5 * walk_amt + sin(t * 3.5) * 0.6 * (1.0 - walk_amt)
-	body.position = -HALF + Vector2(0, bob)
-	sword.position = PIVOT - HALF + Vector2(0, bob)
-	var target := sin(t * 2.0) * 0.04 + s * 0.12 * walk_amt
+	body.play("run" if walking else "idle")
+	body.speed_scale = 1.4 if haste > 0.0 else 1.0
+	sword.position = HAND + Vector2(0, -absf(sin(walk_phase)) * walk_amt + sin(t * 3.5) * 0.4 * (1.0 - walk_amt))
+	var target := REST_ANGLE + sin(t * 2.0) * 0.05 + sin(walk_phase) * 0.15 * walk_amt
 	if dashing:
 		target = DASH_ANGLE
 	if swing_t > 0.0:
 		swing_t = max(0.0, swing_t - delta)
 		var k := 1.0 - swing_t / SWING_TIME
 		if k < 0.28:
-			sword.rotation = lerpf(0.0, WINDUP_ANGLE, ease(k / 0.28, 0.4))
+			sword.rotation = lerpf(REST_ANGLE, WINDUP_ANGLE, ease(k / 0.28, 0.4))
 			slash_from = sword.rotation
 		elif k < 0.5:
 			sword.rotation = lerpf(WINDUP_ANGLE, FOLLOW_ANGLE, ease((k - 0.28) / 0.22, 2.2))
@@ -2098,28 +2102,26 @@ func _animate(delta: float) -> void:
 func _draw_trail() -> void:
 	if trail_alpha <= 0.0:
 		return
-	var base := Vector2(TIP_DIR.x, TIP_DIR.y).angle()
-	var a0 := base + sword.rotation
-	var a1 := base + slash_from
+	var a0 := sword.rotation - PI / 2.0
+	var a1 := slash_from - PI / 2.0
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var steps := 16
-	var c := Color(1.0, 0.93, 0.78)
+	var c := Color(1.0, 0.95, 0.82)
 	for i in steps + 1:
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 36.0)
+		pts.append(sword.position + Vector2.from_angle(a) * 19.0)
 		cols.append(Color(c, trail_alpha * (1.0 - float(i) / steps)))
 	for i in range(steps, -1, -1):
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 14.0)
+		pts.append(sword.position + Vector2.from_angle(a) * 7.0)
 		cols.append(Color(c, 0.0))
 	trail.draw_polygon(pts, cols)
 ```
 
 </details>
 
-<details>
-<summary><code>enemy.gd</code></summary>
+<details><summary><code>enemy.gd</code></summary>
 
 ```gdscript
 extends Area2D
@@ -2144,7 +2146,7 @@ var windup := 0.0
 var charge_cd := 1.5
 var charge_dir := Vector2i.ZERO
 var dead := false
-var sprite: Sprite2D
+var sprite: AnimatedSprite2D
 var sprite_home := Vector2.ZERO
 var move_tw: Tween
 
@@ -2167,30 +2169,43 @@ func _ready() -> void:
 	var timer := get_node_or_null("Timer")
 	if timer:
 		timer.stop()
-	sprite = get_node_or_null("Sprite2D")
-	if sprite == null:
-		sprite = Sprite2D.new()
-		add_child(sprite)
+	var old_sprite := get_node_or_null("Sprite2D")
+	if old_sprite:
+		old_sprite.hide()
 	var p := GameData.pal()
+	var size := 2.0
+	var anims := {"idle": p.slime_anim + "_anim"}
 	match kind:
 		"goblin":
 			hp = 2
-			GameData.fit_sprite(sprite, GameData.art(p.goblin), 36.0, 14.0)
+			size = 3.0
+			anims = {"idle": "goblin_idle_anim", "run": "goblin_run_anim"}
 		"big":
 			hp = 2
-			GameData.fit_sprite(sprite, GameData.art(p.slime), 34.0, 13.0)
-			sprite.modulate = Color(0.85, 0.65, 1.0)
+			size = 2.5
 		"king":
 			hp = 14
-			GameData.fit_sprite(sprite, GameData.art(p.slime), 66.0, 14.0)
-			sprite.modulate = Color(1.0, 0.85, 0.4)
+			size = 4.0
 			var crown = load("res://gfx.gd").new()
 			crown.kind = "crown"
 			crown.color = Color(1.0, 0.8, 0.2)
-			crown.position = Vector2(0, -50)
+			crown.position = Vector2(0, -54)
 			add_child(crown)
-		_:
-			GameData.fit_sprite(sprite, GameData.art(p.slime), 25.0, 13.0)
+	sprite = AnimatedSprite2D.new()
+	sprite.sprite_frames = GameData.sprite_frames(anims)
+	sprite.centered = false
+	var fs: Vector2 = sprite.sprite_frames.get_frame_texture("idle", 0).get_size()
+	sprite.offset = Vector2(-floor(fs.x / 2.0), -fs.y)
+	sprite.position = Vector2(0, 13)
+	sprite.scale = Vector2(size, size)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if kind == "big":
+		sprite.modulate = Color(0.85, 0.65, 1.0)
+	elif kind == "king":
+		sprite.modulate = Color(1.0, 0.85, 0.4)
+	add_child(sprite)
+	sprite.play("idle")
+	sprite.frame = randi() % 4
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	max_hp = hp
@@ -2249,7 +2264,9 @@ func _physics_process(delta: float) -> void:
 			game.king_summon(cell)
 
 	if kind == "goblin":
-		sprite.flip_h = game.player.position.x > position.x
+		sprite.flip_h = game.player.position.x < position.x
+		var moving: bool = windup > 0.0 or charge_cd > 2.4
+		sprite.play("run" if moving else "idle")
 		charge_cd = max(0.0, charge_cd - delta)
 		if windup > 0.0:
 			windup -= delta
@@ -2263,7 +2280,7 @@ func _physics_process(delta: float) -> void:
 			charge_cd = 3.0
 			return
 	else:
-		sprite.flip_h = game.player.position.x < position.x
+		sprite.flip_h = game.player.position.x > position.x
 
 	step_cd -= delta
 	if step_cd <= 0.0:
@@ -2418,16 +2435,14 @@ func die(by_hazard: bool) -> void:
 
 </details>
 
-<details>
-<summary><code>coin.gd</code></summary>
+<details><summary><code>coin.gd</code></summary>
 
 ```gdscript
 extends Area2D
 
 var cell := Vector2i.ZERO
 var t := randf() * TAU
-var sprite: Sprite2D
-var base_scale := Vector2.ONE
+var sprite: AnimatedSprite2D
 
 
 func _ready() -> void:
@@ -2437,16 +2452,18 @@ func _ready() -> void:
 	var cr := get_node_or_null("ColorRect")
 	if cr:
 		cr.hide()
-	sprite = Sprite2D.new()
+	sprite = AnimatedSprite2D.new()
+	sprite.sprite_frames = GameData.sprite_frames({"spin": "coin_anim"})
+	sprite.scale = Vector2(2.5, 2.5)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
-	GameData.fit_sprite(sprite, GameData.art("res://pixel-art-game-currency-coin-vector-removebg-preview.png"), 18.0, 9.0)
-	base_scale = sprite.scale
+	sprite.play("spin")
+	sprite.frame = randi() % 4
 
 
 func _process(delta: float) -> void:
 	t += delta
 	sprite.position.y = -1.0 + sin(t * 4.0) * 2.0
-	sprite.scale.x = base_scale.x * (0.35 + 0.65 * abs(cos(t * 2.5)))
 
 
 func collect() -> void:
@@ -2460,8 +2477,7 @@ func collect() -> void:
 
 </details>
 
-<details>
-<summary><code>hazard.gd</code></summary>
+<details><summary><code>hazard.gd</code></summary>
 
 ```gdscript
 extends Area2D
@@ -2510,8 +2526,7 @@ func _on_area_entered(_area: Area2D) -> void:
 
 </details>
 
-<details>
-<summary><code>gfx.gd</code></summary>
+<details><summary><code>gfx.gd</code></summary>
 
 ```gdscript
 extends Node2D
@@ -2626,8 +2641,7 @@ func _glyph() -> void:
 
 </details>
 
-<details>
-<summary><code>hud.gd</code></summary>
+<details><summary><code>hud.gd</code></summary>
 
 ```gdscript
 extends CanvasLayer
@@ -2945,8 +2959,7 @@ func hide_overlay() -> void:
 
 </details>
 
-<details>
-<summary><code>menu.gd</code></summary>
+<details><summary><code>menu.gd</code></summary>
 
 ```gdscript
 extends Control
@@ -3023,7 +3036,7 @@ func _ready() -> void:
 	select_biome(GameData.biome)
 	play.grab_focus()
 	GameData.music("menu")
-	var ver := _label("VERSION 3  ·  STORY + SOUND", 16, 0.5)
+	var ver := _label("VERSION 4  ·  NEW ANIMATION", 16, 0.5)
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	col.modulate.a = 0.0
