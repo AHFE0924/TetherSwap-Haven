@@ -72,6 +72,9 @@ func _ready() -> void:
 	select_biome(GameData.biome)
 	play.grab_focus()
 	GameData.music("menu")
+	var ver := _label("VERSION 3  ·  STORY + SOUND", 16, 0.5)
+	add_child(ver)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	col.modulate.a = 0.0
 	create_tween().tween_property(col, "modulate:a", 1.0, 0.6)
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cminnniaxmg77"
-path="res://.godot/imported/knight_ice.png-405c7e68e828a7834b43d12b06217cf0.ctex"
+uid="uid://om7n276mcn7b"
+path="res://.godot/imported/knight_fire_leg_l.png-a4d51aebc0db78122b987cd43e5f2d73.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://anim/knight_ice.png"
-dest_files=["res://.godot/imported/knight_ice.png-405c7e68e828a7834b43d12b06217cf0.ctex"]
+source_file="res://anim/knight_fire_leg_l.png"
+dest_files=["res://.godot/imported/knight_fire_leg_l.png-a4d51aebc0db78122b987cd43e5f2d73.ctex"]
 
 [params]
 

@@ -90,7 +90,7 @@ Pick one on the menu. It changes the colours, your knight and the enemies.
 
 All animation is done in code with tweens and particles, using the existing art.
 
-- The knight has real frame animation: a 4-frame walk cycle with alternating steps, and a 4-frame overhead sword swing with a smear. The tether dash shows the sword thrust forward and leaves fading afterimages.
+- The knight is a rig of four parts (body, two legs, sword) moved by code every frame, so the motion is smooth instead of frame-by-frame. Walking lifts the legs in turn and bobs the body. The slash raises the sword, swings it down through a fading smear and settles back. The tether dash thrusts the sword forward and leaves fading afterimages.
 - The knight also breathes while standing still, kicks up dust, spins into the portal at the end of a level and spins away on a game over.
 - Slimes jiggle and hop. They freeze in place under the Freeze power-up.
 - Defeated enemies burst into goo in their own colour and leave a splat on the floor that fades away.
@@ -142,7 +142,7 @@ This is the list of changes made to the first version of the game.
 10. **Dungeon look.** Panels and buttons are framed in carved stone blocks, a brick wall sits behind the menu and around the arena, and two torches flicker beside the title. All of it is drawn in code.
 11. **Art fixes.** Sprites are cropped and sized in code. Pictures with a white background get the background cut out when they load.
 12. **Story.** Eight chapters of dialogue with portraits, a boss fight against Glob the Slime King on level 8, and an ending.
-13. **Animation.** Knight walk and sword-swing frames, dash afterimages, breathing, hopping, squash and stretch, particles, goo splats, hit-stop, camera zoom and screen fades.
+13. **Animation.** A smooth code-driven knight rig for walking and sword swings, dash afterimages, breathing, hopping, squash and stretch, particles, goo splats, hit-stop, camera zoom and screen fades.
 14. **Sound.** Music for the menu, each biome, the boss and the ending, plus sound effects for every action.
 
 ## Files
@@ -162,8 +162,8 @@ This is the list of changes made to the first version of the game.
 | `story.gd` | All the story lines, and which level each scene plays before |
 | `dialogue.gd` | The dialogue box: portrait, name, typing text |
 | `audio/` | Music and sound effects |
-| `anim/knight_fire.png`, `anim/knight_ice.png` | The knight's animation frames: 1 idle, 4 walk, 4 swing |
-| `tools/make_knight_anim.py` | Builds the knight frames by cutting the original knight pictures into legs, body and sword. Run `python3 tools/make_knight_anim.py` from the project folder if the knight art changes (needs Python with Pillow) |
+| `anim/knight_<biome>_<part>.png` | The knight cut into body, left leg, right leg and sword for the animation rig |
+| `tools/make_knight_anim.py` | Cuts the original knight pictures into those parts. Run `python3 tools/make_knight_anim.py` from the project folder if the knight art changes (needs Python with Pillow) |
 | `main.tscn`, `menu.tscn` | The two scenes. Both are almost empty because the scripts build everything |
 | `player.tscn`, `enemy.tscn`, `coin.tscn`, `hazard.tscn` | Small scenes for each object |
 
@@ -1742,7 +1742,13 @@ const MOVES := {
 	"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT,
 }
 const CHARGE_COINS := 3
-const SWING_TIME := 0.24
+const SWING_TIME := 0.32
+const PIVOT := Vector2(22, 37)
+const HALF := Vector2(33, 33)
+const DASH_ANGLE := 1.0
+const TIP_DIR := Vector2(-21, 26)
+const WINDUP_ANGLE := 2.5
+const FOLLOW_ANGLE := -0.4
 
 @export var anchor_scene: PackedScene
 
@@ -1767,11 +1773,20 @@ var anchor_cell := Vector2i.ZERO
 var queued := Vector2i.ZERO
 var pending_tether := false
 
-var sprite: Sprite2D
+var sprite: Node2D
+var body: Sprite2D
+var sword: Sprite2D
+var leg_l: Sprite2D
+var leg_r: Sprite2D
+var trail: Node2D
+var flip := 1.0
+var walk_amt := 0.0
+var walk_phase := 0.0
+var slash_from := 0.0
+var trail_alpha := 0.0
 var sprite_home := Vector2.ZERO
 var sprite_scale := Vector2.ONE
 var t := 0.0
-var walk_t := 0.0
 var swing_t := 0.0
 var step_grace := 0.0
 var shield_fx: Node2D
@@ -1784,16 +1799,21 @@ func _ready() -> void:
 	var cr := get_node_or_null("ColorRect")
 	if cr:
 		cr.hide()
-	sprite = get_node_or_null("Sprite2D")
-	if sprite == null:
-		sprite = Sprite2D.new()
-		add_child(sprite)
-	sprite.texture = load("res://anim/knight_%s.png" % GameData.biome)
-	sprite.region_enabled = false
-	sprite.hframes = 9
-	sprite.centered = true
+	var old := get_node_or_null("Sprite2D")
+	if old:
+		old.queue_free()
+	sprite = Node2D.new()
+	add_child(sprite)
+	leg_r = _part("leg_r")
+	leg_l = _part("leg_l")
+	body = _part("body")
+	trail = Node2D.new()
+	trail.draw.connect(_draw_trail)
+	sprite.add_child(trail)
+	sword = _part("sword")
+	sword.offset = -PIVOT
+	sword.position = PIVOT - HALF
 	sprite.scale = Vector2.ONE * (44.0 / 66.0)
-	sprite.offset = Vector2(0, -14)
 	sprite.position = Vector2(0, 14.0 - 22.0)
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
@@ -1835,19 +1855,9 @@ func _physics_process(delta: float) -> void:
 	fury = max(0.0, fury - delta)
 	t += delta
 	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
-	sprite.scale = sprite_scale * Vector2(1.0 + breath, 1.0 - breath)
+	sprite.scale = sprite_scale * Vector2(flip * (1.0 + breath), 1.0 - breath)
 	step_grace = max(0.0, step_grace - delta)
-	if swing_t > 0.0:
-		swing_t -= delta
-		sprite.frame = 5 + clampi(int((1.0 - swing_t / SWING_TIME) * 4.0), 0, 3)
-	elif dashing:
-		sprite.frame = 6
-	elif is_moving or step_grace > 0.0:
-		walk_t += delta
-		sprite.frame = 1 + int(walk_t * 11.0) % 4
-	else:
-		walk_t = 0.0
-		sprite.frame = 0
+	_animate(delta)
 
 	var tint := Color.WHITE
 	if is_overcharged:
@@ -1879,7 +1889,7 @@ func _physics_process(delta: float) -> void:
 func try_move(d: Vector2i) -> void:
 	facing = d
 	if d.x != 0:
-		sprite.flip_h = d.x > 0
+		flip = -1.0 if d.x > 0 else 1.0
 	var target := cell + d
 	is_moving = true
 	if game.is_wall(target):
@@ -1936,8 +1946,9 @@ func attack() -> void:
 	game.player_attack(cells, 2 if all_round else 1, Vector2i.ZERO if all_round else facing, all_round)
 	var tw := sprite.create_tween()
 	swing_t = SWING_TIME
-	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 4.0, 0.06)
-	tw.tween_property(sprite, "position", sprite_home, 0.12)
+	tw.tween_property(sprite, "position", sprite_home - Vector2(facing) * 2.0, 0.09).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 5.0, 0.07).set_ease(Tween.EASE_IN)
+	tw.tween_property(sprite, "position", sprite_home, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func tether() -> void:
@@ -1975,12 +1986,7 @@ func tether() -> void:
 
 
 func _ghost() -> void:
-	var g := Sprite2D.new()
-	g.texture = sprite.texture
-	g.hframes = sprite.hframes
-	g.frame = sprite.frame
-	g.flip_h = sprite.flip_h
-	g.offset = sprite.offset
+	var g: Node2D = sprite.duplicate()
 	g.scale = sprite.scale * scale
 	g.modulate = Color(GameData.pal().accent, 0.55)
 	game.fx_layer.add_child(g)
@@ -2047,6 +2053,67 @@ func enter_portal(at: Vector2) -> void:
 	tw.tween_property(self, "position", at, 0.5).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(sprite, "rotation", TAU * 3.0, 0.7).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "scale", Vector2.ZERO, 0.7).set_ease(Tween.EASE_IN)
+
+
+func _part(name: String) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = load("res://anim/knight_%s_%s.png" % [GameData.biome, name])
+	sp.centered = false
+	sp.position = -HALF
+	sprite.add_child(sp)
+	return sp
+
+
+func _animate(delta: float) -> void:
+	var walking: bool = (is_moving or step_grace > 0.0) and not dashing
+	walk_amt = move_toward(walk_amt, 1.0 if walking else 0.0, delta * 7.0)
+	walk_phase += delta * 15.0 * walk_amt
+	var s := sin(walk_phase)
+	var lift := 3.5 * walk_amt
+	leg_l.position = -HALF + Vector2(-2.0 * s * walk_amt, -max(0.0, s) * lift)
+	leg_r.position = -HALF + Vector2(2.0 * s * walk_amt, -max(0.0, -s) * lift)
+	var bob := -absf(s) * 1.5 * walk_amt + sin(t * 3.5) * 0.6 * (1.0 - walk_amt)
+	body.position = -HALF + Vector2(0, bob)
+	sword.position = PIVOT - HALF + Vector2(0, bob)
+	var target := sin(t * 2.0) * 0.04 + s * 0.12 * walk_amt
+	if dashing:
+		target = DASH_ANGLE
+	if swing_t > 0.0:
+		swing_t = max(0.0, swing_t - delta)
+		var k := 1.0 - swing_t / SWING_TIME
+		if k < 0.28:
+			sword.rotation = lerpf(0.0, WINDUP_ANGLE, ease(k / 0.28, 0.4))
+			slash_from = sword.rotation
+		elif k < 0.5:
+			sword.rotation = lerpf(WINDUP_ANGLE, FOLLOW_ANGLE, ease((k - 0.28) / 0.22, 2.2))
+			trail_alpha = 1.0
+		else:
+			sword.rotation = lerpf(FOLLOW_ANGLE, target, ease((k - 0.5) / 0.5, 0.35))
+	else:
+		sword.rotation = lerpf(sword.rotation, target, 1.0 - exp(-delta * 18.0))
+	trail_alpha = max(0.0, trail_alpha - delta * 6.0)
+	trail.queue_redraw()
+
+
+func _draw_trail() -> void:
+	if trail_alpha <= 0.0:
+		return
+	var base := Vector2(TIP_DIR.x, TIP_DIR.y).angle()
+	var a0 := base + sword.rotation
+	var a1 := base + slash_from
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var steps := 16
+	var c := Color(1.0, 0.93, 0.78)
+	for i in steps + 1:
+		var a := lerpf(a0, a1, float(i) / steps)
+		pts.append(sword.position + Vector2.from_angle(a) * 36.0)
+		cols.append(Color(c, trail_alpha * (1.0 - float(i) / steps)))
+	for i in range(steps, -1, -1):
+		var a := lerpf(a0, a1, float(i) / steps)
+		pts.append(sword.position + Vector2.from_angle(a) * 14.0)
+		cols.append(Color(c, 0.0))
+	trail.draw_polygon(pts, cols)
 ```
 
 </details>
@@ -2956,6 +3023,9 @@ func _ready() -> void:
 	select_biome(GameData.biome)
 	play.grab_focus()
 	GameData.music("menu")
+	var ver := _label("VERSION 3  ·  STORY + SOUND", 16, 0.5)
+	add_child(ver)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	col.modulate.a = 0.0
 	create_tween().tween_property(col, "modulate:a", 1.0, 0.6)
 
