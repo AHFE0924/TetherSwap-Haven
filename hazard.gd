@@ -20,6 +20,8 @@ func _ready() -> void:
 	GameData.fit_sprite(flame, GameData.art("res://Untitled_2-removebg-preview.png"), 26.0, 12.0)
 	flame.material = GameData.tint_material(p.hazard)
 	base_scale = flame.scale
+	var fire: bool = GameData.biome == "fire"
+	add_child(GameData.particles(p.hazard.lightened(0.3), 3, false, {"life": 1.4, "speed": 22.0, "spread": 30.0, "gravity": Vector2(0, -18 if fire else 14), "box": Vector2(11, 8), "size": 2.0}))
 
 
 func _process(delta: float) -> void:

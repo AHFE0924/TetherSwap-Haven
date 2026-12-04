@@ -17,6 +17,10 @@ var overlay_title: Label
 var overlay_body: Label
 var overlay_buttons: VBoxContainer
 var _sig := ""
+var boss_bar: Control
+var hint: Label
+var _last_hp := -1
+var _last_coins := 0
 
 
 func _ready() -> void:
@@ -30,6 +34,7 @@ func _ready() -> void:
 	add_child(root)
 	_build_bar()
 	_build_hint()
+	_build_boss_bar()
 	_build_banner()
 	_build_overlay()
 
@@ -107,10 +112,37 @@ func _build_bar() -> void:
 
 
 func _build_hint() -> void:
-	var hint := _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
+	hint = _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 8)
+
+
+func _build_boss_bar() -> void:
+	boss_bar = Control.new()
+	boss_bar.custom_minimum_size = Vector2(420, 40)
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_bar.visible = false
+	boss_bar.draw.connect(_draw_boss_bar)
+	root.add_child(boss_bar)
+	boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	boss_bar.offset_left = -210
+	boss_bar.offset_right = 210
+	boss_bar.offset_top = -52
+	boss_bar.offset_bottom = -8
+
+
+func _draw_boss_bar() -> void:
+	var b = game.boss
+	if b == null:
+		return
+	var w := boss_bar.size.x
+	var gold := Color(1, 0.82, 0.3)
+	boss_bar.draw_string(GameData.pixel_font(), Vector2(0, 14), "GLOB THE SLIME KING", HORIZONTAL_ALIGNMENT_CENTER, w, 16, gold)
+	boss_bar.draw_rect(Rect2(0, 22, w, 16), Color(0, 0, 0, 0.7))
+	boss_bar.draw_rect(Rect2(2, 24, (w - 4) * float(b.hp) / b.max_hp, 12), Color("e0404f"))
+	boss_bar.draw_rect(Rect2(2, 24, (w - 4) * float(b.hp) / b.max_hp, 4), Color("ff8a94"))
+	boss_bar.draw_rect(Rect2(0, 22, w, 16), gold, false, 2.0)
 
 
 func _build_banner() -> void:
@@ -196,9 +228,27 @@ func refresh() -> void:
 		hearts.custom_minimum_size.x = 26 * GameData.max_hp
 		hearts.queue_redraw()
 		pips.queue_redraw()
+		if _last_hp >= 0 and GameData.hp < _last_hp:
+			hearts.pivot_offset = hearts.size * 0.5
+			var tw := create_tween()
+			for i in 4:
+				tw.tween_property(hearts, "position:x", hearts.position.x + (5.0 if i % 2 == 0 else -5.0), 0.04)
+			tw.tween_property(hearts, "position:x", hearts.position.x, 0.04)
+		_last_hp = GameData.hp
+	if game.coins_got != _last_coins:
+		_last_coins = game.coins_got
+		obj_label.pivot_offset = obj_label.size * 0.5
+		obj_label.scale = Vector2(1.35, 1.35)
+		create_tween().tween_property(obj_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	boss_bar.visible = game.boss != null
+	hint.visible = not boss_bar.visible
+	if boss_bar.visible:
+		boss_bar.queue_redraw()
 	level_label.text = "LEVEL %d  ·  %s" % [GameData.level, game.map_name]
 	score_label.text = "SCORE  %05d" % GameData.total_score
-	if game.coins_got >= game.coins_total:
+	if game.boss != null:
+		obj_label.text = "DEFEAT THE KING"
+	elif game.portal.open:
 		obj_label.text = "PORTAL OPEN"
 	else:
 		obj_label.text = "COINS  %d / %d" % [game.coins_got, game.coins_total]
@@ -219,6 +269,9 @@ func show_banner(title: String, sub: String, secs: float) -> void:
 	banner_sub.visible = sub != ""
 	banner.visible = true
 	banner.modulate.a = 0.0
+	banner.pivot_offset = banner.size * 0.5
+	banner.scale = Vector2(0.7, 0.7)
+	create_tween().tween_property(banner, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if banner_tw:
 		banner_tw.kill()
 	banner_tw = create_tween()
@@ -246,6 +299,9 @@ func show_overlay(title: String, body: String, buttons: Array) -> void:
 	overlay.visible = true
 	overlay.modulate.a = 0.0
 	create_tween().tween_property(overlay, "modulate:a", 1.0, 0.2)
+	overlay_title.pivot_offset = overlay_title.size * 0.5
+	overlay_title.scale = Vector2(0.4, 0.4)
+	create_tween().tween_property(overlay_title, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.5).timeout
 	if is_instance_valid(first) and overlay.visible:
 		first.grab_focus()

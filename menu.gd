@@ -6,6 +6,7 @@ var cards := {}
 var wall: Control
 var torches: Array = []
 var time := 0.0
+var embers: CPUParticles2D
 
 
 func _ready() -> void:
@@ -19,6 +20,8 @@ func _ready() -> void:
 	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wall.draw.connect(func(): GameData.draw_bricks(wall, Rect2(Vector2.ZERO, wall.size)))
 	add_child(wall)
+	embers = CPUParticles2D.new()
+	add_child(embers)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -38,7 +41,7 @@ func _ready() -> void:
 	title_row.add_child(title)
 	title_row.add_child(_torch())
 
-	col.add_child(_label("Grab every coin. Open the portal. Don't get slimed.", 16))
+	col.add_child(_label("Glob the Slime King stole the gold. Only one knight is left.", 16))
 	if GameData.best_score > 0:
 		col.add_child(_label("Best run: %d points - level %d" % [GameData.best_score, GameData.best_level], 16, 0.7))
 
@@ -68,10 +71,18 @@ func _ready() -> void:
 
 	select_biome(GameData.biome)
 	play.grab_focus()
+	GameData.music("menu")
+	col.modulate.a = 0.0
+	create_tween().tween_property(col, "modulate:a", 1.0, 0.6)
 
 
 func _process(delta: float) -> void:
 	time += delta
+	title.pivot_offset = title.size * 0.5
+	title.rotation = sin(time * 1.3) * 0.02
+	title.scale = Vector2.ONE * (1.0 + sin(time * 2.0) * 0.025)
+	embers.position = Vector2(size.x * 0.5, size.y + 8.0)
+	embers.emission_rect_extents = Vector2(size.x * 0.5, 4.0)
 	for t in torches:
 		t.queue_redraw()
 
@@ -155,6 +166,10 @@ func select_biome(b: String) -> void:
 	theme = GameData.make_theme()
 	bg.color = p.bg
 	wall.queue_redraw()
+	var fresh := GameData.particles(p.hazard, 40, false, {"life": 6.0, "speed": 60.0, "spread": 20.0, "gravity": Vector2(0, -6), "box": Vector2(400, 4), "size": 3.0})
+	embers.replace_by(fresh)
+	embers.queue_free()
+	embers = fresh
 	title.add_theme_color_override("font_color", p.accent)
 	for key in cards:
 		cards[key].set_pressed_no_signal(key == b)
@@ -162,4 +177,4 @@ func select_biome(b: String) -> void:
 
 func _on_play_pressed() -> void:
 	GameData.new_run()
-	get_tree().change_scene_to_file("res://main.tscn")
+	GameData.go("res://main.tscn")

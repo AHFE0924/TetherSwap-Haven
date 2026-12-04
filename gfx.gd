@@ -1,6 +1,6 @@
 extends Node2D
 
-const ONE_SHOT := ["ring", "burst", "slash"]
+const ONE_SHOT := ["ring", "burst", "slash", "splat"]
 
 var kind := "ring"
 var color := Color.WHITE
@@ -65,6 +65,24 @@ func _draw() -> void:
 			draw_set_transform(o, 0.0, Vector2.ONE)
 			_glyph()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"splat":
+			var a: float = 0.6 * (1.0 - k * k)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
+			draw_circle(Vector2.ZERO, r1, Color(color.darkened(0.25), a))
+			for i in 6:
+				var v := Vector2.from_angle(r0 + i * 1.1) * r1 * (1.1 + 0.25 * (i % 3))
+				draw_circle(v, r1 * (0.22 + 0.08 * (i % 2)), Color(color.darkened(0.25), a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"crown":
+			var bob: float = sin(t * 3.0) * 1.5
+			var pts := PackedVector2Array([Vector2(-12, 6), Vector2(-12, -6), Vector2(-6, 0), Vector2(0, -10), Vector2(6, 0), Vector2(12, -6), Vector2(12, 6)])
+			for i in pts.size():
+				pts[i].y += bob
+			draw_colored_polygon(pts, color)
+			pts.append(pts[0])
+			draw_polyline(pts, color.darkened(0.5), 1.5)
+			for x in [-6, 0, 6]:
+				draw_circle(Vector2(x, 2 + bob), 2.0, Color("ff4d63"))
 		"shield":
 			var c2 := Vector2(0, -6)
 			draw_circle(c2, 21.0, Color(color, 0.12))

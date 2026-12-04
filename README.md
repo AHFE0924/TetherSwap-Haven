@@ -1,7 +1,7 @@
 # Tether Swap
 
 A small top-down arcade game made in **Godot 4.7**.
-You play a knight on a grid. Grab every coin, open the portal, and get out before the enemies catch you.
+You play Rook, the last Tether Knight. Fight down eight floors of a slime-filled keep, grab every coin, open each portal, and defeat Glob the Slime King.
 
 ## How to run it
 
@@ -17,6 +17,18 @@ You play a knight on a grid. Grab every coin, open the portal, and get out befor
 | Slash | J or X |
 | Tether | Space |
 | Pause | Esc or P |
+
+## Story
+
+Glob the Slime King oozed up from the deep, swallowed the keep's gold and sealed every gate. Rook, the last of the Tether Knights, has to fight down eight floors to stop him.
+
+- Short scenes with talking portraits play before levels 1 to 8. The text types out letter by letter.
+- Space, Enter, J or a click moves to the next line. Esc skips the whole scene.
+- Level 8 is the boss fight against Glob. A short ending plays after you beat him, then you can keep going in endless mode.
+- The keep is called Emberhold in the fire biome and Frosthold in the ice biome.
+- Each scene plays once per session, so it doesn't repeat if you retry after a game over.
+
+The lines are in `story.gd`, so they are easy to change.
 
 ## How to play
 
@@ -51,6 +63,7 @@ After level 6 the layout is picked at random. Each level adds more coins, pits a
 | Slime | 1 | Hops toward you along the shortest path |
 | Big slime | 2 | Same as a slime, but slower. Appears from level 3 |
 | Goblin | 2 | When it lines up with you, it flashes red, then charges up to 5 tiles in a straight line. Appears from level 2 |
+| Glob the Slime King | 14 | The level 8 boss. Wears a crown, moves slowly, can't be pushed into pits, and calls in two slimes every 7 seconds. His health bar shows at the bottom of the screen |
 
 Step sideways when a goblin flashes red.
 
@@ -73,6 +86,45 @@ Pick one on the menu. It changes the colours, your knight and the enemies.
 - **Fire:** lava pits, fire knight, blue slimes, cyan-mace goblins.
 - **Ice:** frost pits, ice knight, red slimes, red-mace goblins.
 
+## Animation and effects
+
+All animation is done in code with tweens and particles, using the existing art.
+
+- The knight breathes while standing still, hops and leans while walking, kicks up dust, swings when slashing, spins into the portal at the end of a level and spins away on a game over.
+- Slimes jiggle and hop. They freeze in place under the Freeze power-up.
+- Defeated enemies burst into goo in their own colour and leave a splat on the floor that fades away.
+- Hits flash white and throw sparks. Big hits pause the game for a split second (hit-stop) and shake the screen.
+- Pits give off embers (fire) or frost sparkles (ice). The portal swirls once it opens.
+- The camera zooms in at the start of each level, and screens fade to black between scenes.
+- The hearts shake when you lose one, the coin counter pops on each coin, and banners and titles bounce in.
+- The menu title sways and embers drift up the screen.
+
+## Sound
+
+All sounds are in `audio/` and are played through two helpers in `GameData.gd`:
+`GameData.sfx("coin")` for effects and `GameData.music("menu")` for music.
+To swap a sound, replace its `.ogg` file and keep the name.
+
+| File | Plays when | Source |
+| --- | --- | --- |
+| `music_menu.ogg` | Title screen | Retro Game Music Pack by Juhani Junkala (CC0) |
+| `music_fire.ogg`, `music_ice.ogg` | In a level, by biome | Retro Game Music Pack by Juhani Junkala (CC0) |
+| `music_boss.ogg` | The Slime King fight | Retro Game Music Pack by Juhani Junkala (CC0) |
+| `music_story.ogg` | The ending | Retro Game Music Pack by Juhani Junkala (CC0) |
+| `victory.ogg`, `game_over.ogg` | Level clear, game over | Homebrew VGM jingles by Beatscribe (CC0) |
+| `coin.ogg` | Coin picked up | Kenney (CC0) |
+| `sword.ogg`, `enemy_hit.ogg` | Slash, enemy hit | Kenney RPG Audio, Impact Sounds (CC0) |
+| `anchor.ogg`, `zip.ogg` | Anchor dropped, zip back to it | Kenney Interface Sounds, Digital Audio (CC0) |
+| `explosion.ogg` | Charged blast, Slime King defeated | Kenney Sci-Fi Sounds (CC0) |
+| `slime.ogg`, `goblin.ogg` | Slime or goblin defeated | Kenney Sci-Fi Sounds, FPS Starter Kit (CC0) |
+| `spikes.ogg`, `hurt.ogg`, `shield_break.ogg` | Stepping on a pit, losing a heart, shield blocking | Kenney Impact Sounds (CC0) |
+| `powerup.ogg`, `haste.ogg`, `heal.ogg` | Power-up, speed boost, heart restored | Kenney Digital Audio (CC0) |
+| `portal.ogg` | Portal opens | Kenney Digital Audio (CC0) |
+| `roar.ogg`, `summon.ogg` | Slime King appears or dies, Slime King calls slimes | Kenney Sci-Fi Sounds, Digital Audio (CC0) |
+| `blip.ogg`, `click.ogg` | Story text typing, any button | Kenney Interface Sounds (CC0) |
+
+CC0 means free to use for anything, with no credit required.
+
 ## What we built
 
 This is the list of changes made to the first version of the game.
@@ -88,21 +140,27 @@ This is the list of changes made to the first version of the game.
 9. **Pixel font.** A 5x7 pixel font drawn in code, so the text matches the pixel art.
 10. **Dungeon look.** Panels and buttons are framed in carved stone blocks, a brick wall sits behind the menu and around the arena, and two torches flicker beside the title. All of it is drawn in code.
 11. **Art fixes.** Sprites are cropped and sized in code. Pictures with a white background get the background cut out when they load.
+12. **Story.** Eight chapters of dialogue with portraits, a boss fight against Glob the Slime King on level 8, and an ending.
+13. **Animation.** Breathing, hopping, squash and stretch, particles, goo splats, hit-stop, camera zoom and screen fades.
+14. **Sound.** Music for the menu, each biome, the boss and the ending, plus sound effects for every action.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `GameData.gd` | Shared data (score, hearts, level, biome), colours, key setup, the pixel font and the UI style. Loaded automatically when the game starts |
+| `GameData.gd` | Shared data (score, hearts, level, biome), colours, key setup, the pixel font, the UI style, sound, particles and screen fades. Loaded automatically when the game starts |
 | `main.gd` | Runs one level: builds the map, places everything, and applies the rules |
 | `board.gd` | Draws the floor and walls |
 | `player.gd` | The knight: moving, slashing, tether, taking damage |
-| `enemy.gd` | Slimes, big slimes and goblins |
+| `enemy.gd` | Slimes, big slimes, goblins and the Slime King |
 | `coin.gd` | The spinning coin |
 | `hazard.gd` | The pit with a flame |
 | `gfx.gd` | Shapes drawn in code: anchor, portal, power-ups and effects |
 | `hud.gd` | The in-game interface |
 | `menu.gd` | The title screen |
+| `story.gd` | All the story lines, and which level each scene plays before |
+| `dialogue.gd` | The dialogue box: portrait, name, typing text |
+| `audio/` | Music and sound effects |
 | `main.tscn`, `menu.tscn` | The two scenes. Both are almost empty because the scripts build everything |
 | `player.tscn`, `enemy.tscn`, `coin.tscn`, `hazard.tscn` | Small scenes for each object |
 
@@ -110,7 +168,7 @@ Not used any more, but still in the folder: `wall.tscn`, `anchor.tscn`, `collisi
 
 ## Things to know
 
-- The game has been tested with automated runs, not long play sessions. Enemy speed, damage and spawn rates may need tuning.
+- The game has been tested with automated runs, not long play sessions. Enemy speed, damage, spawn rates and the Slime King's health may need tuning.
 - The pixel font only has capital letters, numbers and basic punctuation. Lowercase letters show as capitals.
 - Font sizes should be multiples of 8 (16, 24, 32...) so the pixels stay sharp.
 
@@ -144,7 +202,7 @@ var PALETTES := {
 		"accent": Color("ff8a3d"), "hazard": Color("ff6a1f"), "pit": Color("260a05"),
 		"panel": Color("241210"), "panel_hi": Color("4a231a"), "text": Color("ffe9d6"),
 		"hero": "res://fire-removebg-preview.png", "slime": "res://slimec.png",
-		"goblin": "res://goblin_cyan.webp",
+		"goblin": "res://goblin_cyan.webp", "goo": Color("2fe0e6"), "goblin_goo": Color("4fc28a"),
 	},
 	"ice": {
 		"name": "ICE",
@@ -153,7 +211,7 @@ var PALETTES := {
 		"accent": Color("5cd6ff"), "hazard": Color("8af0ff"), "pit": Color("04121f"),
 		"panel": Color("0d1c2c"), "panel_hi": Color("1c3d5c"), "text": Color("e2f4ff"),
 		"hero": "res://cold-removebg-preview.png", "slime": "res://slime-removebg-preview (1).png",
-		"goblin": "res://goblin_red.png",
+		"goblin": "res://goblin_red.png", "goo": Color("c0503a"), "goblin_goo": Color("d0484a"),
 	},
 }
 
@@ -175,6 +233,111 @@ func _ready() -> void:
 	randomize()
 	_setup_input()
 	_load()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = -12.0
+	add_child(_music)
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.modulate.a = 0.0
+	layer.add_child(_fade)
+	get_tree().node_added.connect(_on_node_added)
+
+
+var _sfx := {}
+var _music: AudioStreamPlayer
+var _fade: ColorRect
+var _fading := false
+var story_seen := {}
+
+
+func _on_node_added(n: Node) -> void:
+	if n is Button:
+		n.pressed.connect(sfx.bind("click"))
+
+
+func sfx(sound: String, vary: bool = false) -> void:
+	if not _sfx.has(sound):
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://audio/%s.ogg" % sound)
+		p.max_polyphony = 4
+		add_child(p)
+		_sfx[sound] = p
+	_sfx[sound].pitch_scale = randf_range(0.9, 1.1) if vary else 1.0
+	_sfx[sound].play()
+
+
+func music(track: String) -> void:
+	if track == "":
+		_music.stop()
+		return
+	var stream: AudioStreamOggVorbis = load("res://audio/music_%s.ogg" % track)
+	if _music.stream == stream and _music.playing:
+		return
+	stream.loop = true
+	_music.stream = stream
+	_music.play()
+
+
+func go(path: String = "") -> void:
+	if _fading:
+		return
+	_fading = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	await create_tween().tween_property(_fade, "modulate:a", 1.0, 0.3).finished
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	if path == "":
+		get_tree().reload_current_scene()
+	else:
+		get_tree().change_scene_to_file(path)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fading = false
+	create_tween().tween_property(_fade, "modulate:a", 0.0, 0.4)
+
+
+func hitstop(secs: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(secs, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func particles(color: Color, amount: int, one_shot: bool, opts: Dictionary = {}) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.amount = amount
+	p.one_shot = one_shot
+	p.explosiveness = opts.get("burst", 1.0 if one_shot else 0.0)
+	p.lifetime = opts.get("life", 0.6)
+	p.direction = opts.get("dir", Vector2.UP)
+	p.spread = opts.get("spread", 180.0)
+	var speed: float = opts.get("speed", 90.0)
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.gravity = opts.get("gravity", Vector2(0, 220))
+	p.damping_min = opts.get("drag", 0.0)
+	p.damping_max = opts.get("drag", 0.0)
+	var size: float = opts.get("size", 3.0)
+	p.scale_amount_min = max(1.0, size * 0.5)
+	p.scale_amount_max = size
+	if opts.has("box"):
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = opts["box"]
+	elif opts.has("radius"):
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = opts["radius"]
+	var ramp := Gradient.new()
+	ramp.set_color(0, color)
+	ramp.set_color(1, Color(color, 0.0))
+	p.color_ramp = ramp
+	p.emitting = true
+	if one_shot:
+		p.finished.connect(p.queue_free)
+	return p
 
 
 func pal() -> Dictionary:
@@ -558,6 +721,8 @@ const HazardScene := preload("res://hazard.tscn")
 const Board := preload("res://board.gd")
 const GFX := preload("res://gfx.gd")
 const Hud := preload("res://hud.gd")
+const Story := preload("res://story.gd")
+const Dialogue := preload("res://dialogue.gd")
 
 var grid: Array = []
 var hazards := {}
@@ -568,6 +733,7 @@ var dist := {}
 var player = null
 var portal = null
 var portal_cell := NO_CELL
+var boss = null
 
 var playing := false
 var paused := false
@@ -631,10 +797,40 @@ func _ready() -> void:
 	_generate()
 	_fit_camera()
 	get_viewport().size_changed.connect(_fit_camera)
-	playing = true
+	GameData.music("boss" if is_boss_level() else GameData.biome)
 	hud.refresh()
-	hud.show_banner("LEVEL %d  ·  %s" % [GameData.level, map_name],
-		"Collect all %d coins, then reach the portal" % coins_total, 2.2)
+	var base := cam.zoom
+	cam.zoom = base * 1.3
+	create_tween().tween_property(cam, "zoom", base, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var key: int = GameData.level
+	var lines := Story.lines_for(key)
+	if not lines.is_empty() and not GameData.story_seen.has(key):
+		GameData.story_seen[key] = true
+		_dialogue(lines, _begin)
+	else:
+		_begin()
+
+
+func is_boss_level() -> bool:
+	return GameData.level == Story.BOSS_LEVEL
+
+
+func _begin() -> void:
+	playing = true
+	if boss != null:
+		GameData.sfx("roar")
+		shake = 10.0
+		hud.show_banner("LEVEL %d  ·  THE KING'S LAIR" % GameData.level, "Defeat Glob the Slime King!", 2.2)
+	else:
+		hud.show_banner("LEVEL %d  ·  %s" % [GameData.level, map_name],
+			"Collect all %d coins, then reach the portal" % coins_total, 2.2)
+
+
+func _dialogue(lines: Array, then: Callable) -> void:
+	var d = Dialogue.new()
+	add_child(d)
+	d.done.connect(then)
+	d.start(lines)
 
 
 func _process(delta: float) -> void:
@@ -801,6 +997,8 @@ func _generate() -> void:
 		var c := _pick_cell(field, 7)
 		if c != NO_CELL:
 			_spawn_enemy(c, 1.2, "goblin" if (i == 0 and lvl >= 2) else "")
+	if lvl == Story.BOSS_LEVEL:
+		boss = _spawn_enemy(_pick_cell(field, 9), 1.5, "king")
 
 	if lvl >= 2:
 		_spawn_powerup(_pick_cell(field, 4))
@@ -887,7 +1085,7 @@ func _fit_camera() -> void:
 	cam.position = cam_base
 
 
-func _spawn_enemy(c: Vector2i, delay: float, kind: String = "") -> void:
+func _spawn_enemy(c: Vector2i, delay: float, kind: String = ""):
 	if kind == "":
 		if randf() < goblin_chance:
 			kind = "goblin"
@@ -899,6 +1097,20 @@ func _spawn_enemy(c: Vector2i, delay: float, kind: String = "") -> void:
 	e.setup(self, c, kind, delay)
 	actors.add_child(e)
 	enemies.append(e)
+	return e
+
+
+func king_summon(at: Vector2i) -> void:
+	var n := 0
+	for d in DIRS:
+		var c: Vector2i = at + d * 2
+		if n < 2 and enemies.size() < enemy_cap and enemy_can_enter(c, null) and c != player.cell:
+			_spawn_enemy(c, 0.8, "slime")
+			_fx("ring", cell_to_world(c), GameData.pal().goo, {"r0": 22.0, "r1": 6.0, "life": 0.8})
+			n += 1
+	if n > 0:
+		GameData.sfx("summon")
+		shake = max(shake, 4.0)
 
 
 func _spawn_powerup(c: Vector2i, forced_type: String = "") -> void:
@@ -946,7 +1158,7 @@ func _check_contact() -> void:
 	for e in enemies.duplicate():
 		if e.dead or e.spawn_t > 0.0:
 			continue
-		if e.position.distance_to(player.position) < 18.0:
+		if e.position.distance_to(player.position) < (26.0 if e.kind == "king" else 18.0):
 			if player.take_damage(1):
 				e.shove_from(player.cell)
 
@@ -956,6 +1168,8 @@ func player_arrived() -> void:
 		return
 	var c: Vector2i = player.cell
 	if hazards.has(c):
+		GameData.sfx("spikes")
+		burst(player.position, GameData.pal().hazard, 12, {"speed": 120.0})
 		player.take_damage(1)
 		_fx("burst", player.position, GameData.pal().hazard, {"r1": 26.0, "life": 0.3})
 		if player.alive:
@@ -963,22 +1177,34 @@ func player_arrived() -> void:
 		return
 	if coins.has(c):
 		coins[c].collect()
+		GameData.sfx("coin", true)
+		burst(player.position + Vector2(0, -6), Color(1, 0.86, 0.3), 10, {"speed": 110.0, "size": 2.5, "life": 0.5})
 		coins.erase(c)
 		coins_got += 1
 		add_score(10, player.position)
 		if player.add_charge():
 			float_text(player.position + Vector2(0, -14), "BLAST READY!", Color(1, 0.88, 0.35))
-		if coins_got >= coins_total:
-			portal.open = true
-			_fx("ring", portal.position, GameData.pal().accent, {"r1": 70.0, "life": 0.6})
-			hud.show_banner("PORTAL OPEN!", "Get to the exit", 1.6)
+		if coins_got >= coins_total and boss == null:
+			_open_portal("PORTAL OPEN!")
 	if powerups.has(c):
 		_take_powerup(c)
 	if c == portal_cell:
 		if portal.open:
 			_level_clear()
 		else:
-			float_text(player.position, "Collect all coins first", Color.WHITE)
+			float_text(player.position, "Defeat the king first" if boss != null else "Collect all coins first", Color.WHITE)
+
+
+func _open_portal(title: String) -> void:
+	if portal.open:
+		return
+	portal.open = true
+	GameData.sfx("portal")
+	_fx("ring", portal.position, GameData.pal().accent, {"r1": 70.0, "life": 0.6})
+	var swirl := GameData.particles(GameData.pal().accent, 18, false, {"life": 1.0, "speed": 25.0, "gravity": Vector2(0, -50), "radius": 13.0, "size": 2.0})
+	swirl.position = portal.position
+	objects.add_child(swirl)
+	hud.show_banner(title, "Get to the exit", 1.6)
 
 
 func _take_powerup(c: Vector2i) -> void:
@@ -986,6 +1212,8 @@ func _take_powerup(c: Vector2i) -> void:
 	var type: String = pu.ptype
 	powerups.erase(c)
 	pu.queue_free()
+	GameData.sfx({"heart": "heal", "haste": "haste"}.get(type, "powerup"))
+	burst(player.position, GameData.POWER_COLORS[type], 16, {"speed": 140.0, "gravity": Vector2.ZERO, "drag": 120.0})
 	match type:
 		"heart":
 			if GameData.hp < GameData.max_hp:
@@ -1009,6 +1237,7 @@ func _take_powerup(c: Vector2i) -> void:
 
 
 func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> void:
+	GameData.sfx("sword", true)
 	var col: Color = GameData.POWER_COLORS["fury"] if all_round else Color.WHITE
 	_fx("slash", player.position + Vector2(0, -4), col, {"life": 0.16, "dir": Vector2(dir), "full": all_round})
 	for e in enemies.duplicate():
@@ -1027,6 +1256,8 @@ func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> vo
 
 
 func tether_strike(from_pos: Vector2, to_pos: Vector2, from_cell: Vector2i, to_cell: Vector2i, overcharged: bool) -> void:
+	GameData.sfx("explosion" if overcharged else "zip")
+	burst(to_pos, GameData.pal().accent, 10, {"speed": 100.0, "gravity": Vector2.ZERO, "drag": 150.0})
 	var accent: Color = GameData.pal().accent
 	var swapped = enemy_at(to_cell)
 	for e in enemies.duplicate():
@@ -1042,14 +1273,31 @@ func tether_strike(from_pos: Vector2, to_pos: Vector2, from_cell: Vector2i, to_c
 		var gold := Color(1, 0.85, 0.3)
 		for pos in [from_pos, to_pos]:
 			_fx("ring", pos, gold, {"r1": 2.6 * TILE, "life": 0.45})
+			burst(pos, gold, 30, {"speed": 260.0, "gravity": Vector2.ZERO, "drag": 300.0, "size": 4.0})
 			for e in enemies.duplicate():
 				if not e.dead and e != swapped and e.position.distance_to(pos) <= 2.6 * TILE:
 					e.hit(3, Vector2i.ZERO)
 		shake = 8.0
+		GameData.hitstop(0.08)
 
 
 func enemy_killed(e, by_hazard: bool) -> void:
 	kills += 1
+	var p := GameData.pal()
+	var goo: Color = p.goblin_goo if e.kind == "goblin" else p.goo
+	if e.kind == "king":
+		goo = Color(1, 0.85, 0.3)
+	GameData.sfx({"goblin": "goblin", "king": "explosion"}.get(e.kind, "slime"), true)
+	burst(e.position, goo, 40 if e.kind == "king" else 14, {"speed": 320.0 if e.kind == "king" else 150.0, "size": 4.0})
+	_fx("splat", e.position + Vector2(0, 8), goo, {"r1": 22.0 if e.kind == "king" else 9.0, "r0": randf() * TAU, "life": 5.0}, true)
+	GameData.hitstop(0.25 if e.kind == "king" else 0.04)
+	if e == boss:
+		boss = null
+		shake = 14.0
+		GameData.sfx("roar")
+		for i in 12:
+			burst(e.position + Vector2(randf_range(-30, 30), randf_range(-30, 10)), Color(1, 0.85, 0.3), 6, {"speed": 200.0})
+		_open_portal("GLOB IS DEFEATED!")
 	var pts := 50 if by_hazard else 25
 	if e.kind != "slime":
 		pts += 25
@@ -1065,11 +1313,16 @@ func add_score(points: int, at: Vector2) -> void:
 
 
 func on_player_hurt() -> void:
+	GameData.sfx("hurt")
+	GameData.hitstop(0.06)
+	burst(player.position, Color(1, 0.3, 0.3), 12, {"speed": 140.0})
 	shake = 7.0
 	_fx("ring", player.position, Color(1, 0.25, 0.25), {"r1": 36.0, "life": 0.35})
 
 
 func on_shield_break() -> void:
+	GameData.sfx("shield_break")
+	burst(player.position + Vector2(0, -6), GameData.POWER_COLORS["shield"], 18, {"speed": 180.0, "size": 3.5})
 	shake = 4.0
 	_fx("ring", player.position, GameData.POWER_COLORS["shield"], {"r1": 44.0, "life": 0.4})
 	float_text(player.position, "BLOCKED", GameData.POWER_COLORS["shield"])
@@ -1081,15 +1334,34 @@ func _level_clear() -> void:
 	var bonus: int = 100 * lvl + max(0, 60 - int(level_time)) * 2
 	GameData.total_score += bonus
 	GameData.record()
+	GameData.music("")
+	GameData.sfx("victory")
 	_fx("ring", player.position, GameData.pal().accent, {"r1": 90.0, "life": 0.6})
+	burst(portal.position, GameData.pal().accent, 30, {"speed": 180.0, "gravity": Vector2(0, -80)})
+	player.enter_portal(portal.position)
 	var body := "Coins  %d / %d\nEnemies defeated  %d\nTime  %d s\nClear bonus  +%d\n\nScore  %d" % [
 		coins_got, coins_total, kills, int(level_time), bonus, GameData.total_score]
+	if lvl == Story.BOSS_LEVEL and not GameData.story_seen.has("ending"):
+		GameData.story_seen["ending"] = true
+		await get_tree().create_timer(1.2).timeout
+		GameData.music("story")
+		_dialogue(Story.lines_for("ending"), func():
+			var realm := "EMBERHOLD" if GameData.biome == "fire" else "FROSTHOLD"
+			hud.show_overlay("THE END", "%s is saved!\n\nScore  %d\n\nThanks for playing!" % [realm, GameData.total_score],
+				[["Endless Mode", _next_level], ["Main Menu", _to_menu]]))
+		return
+	await get_tree().create_timer(0.6).timeout
 	hud.show_overlay("LEVEL %d CLEAR!" % lvl, body, [["Next Level", _next_level], ["Main Menu", _to_menu]])
 
 
 func game_over() -> void:
 	playing = false
+	GameData.music("")
+	GameData.sfx("game_over")
 	GameData.record()
+	player.die_anim()
+	burst(player.position, Color(1, 0.3, 0.3), 30, {"speed": 200.0, "size": 4.0})
+	await get_tree().create_timer(1.1).timeout
 	var body := "You reached level %d\n\nScore  %d\nBest  %d" % [GameData.level, GameData.total_score, GameData.best_score]
 	hud.show_overlay("GAME OVER", body, [["Try Again", _restart_run], ["Main Menu", _to_menu]])
 
@@ -1108,29 +1380,32 @@ func toggle_pause() -> void:
 func _next_level() -> void:
 	GameData.level += 1
 	GameData.hp = min(GameData.max_hp, GameData.hp + 1)
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	GameData.go()
 
 
 func _restart_run() -> void:
 	GameData.new_run()
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	GameData.go()
 
 
 func _to_menu() -> void:
-	get_tree().paused = false
-	get_tree().change_scene_to_file("res://menu.tscn")
+	GameData.go("res://menu.tscn")
 
 
-func _fx(kind: String, pos: Vector2, color: Color, opts: Dictionary = {}) -> void:
+func burst(pos: Vector2, color: Color, amount: int, opts: Dictionary = {}) -> void:
+	var p := GameData.particles(color, amount, true, opts)
+	p.position = pos
+	fx_layer.add_child(p)
+
+
+func _fx(kind: String, pos: Vector2, color: Color, opts: Dictionary = {}, under: bool = false) -> void:
 	var g = GFX.new()
 	g.kind = kind
 	g.color = color
 	for k in opts:
 		g.set(k, opts[k])
 	g.position = pos
-	fx_layer.add_child(g)
+	(objects if under else fx_layer).add_child(g)
 
 
 func float_text(pos: Vector2, text: String, color: Color) -> void:
@@ -1151,6 +1426,262 @@ func float_text(pos: Vector2, text: String, color: Color) -> void:
 	tw.tween_property(l, "position:y", l.position.y - 22.0, 0.8)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.3)
 	tw.chain().tween_callback(l.queue_free)
+```
+
+</details>
+
+<details>
+<summary><code>story.gd</code></summary>
+
+```gdscript
+extends RefCounted
+
+const BOSS_LEVEL := 8
+
+const SPEAKERS := {
+	"narrator": "",
+	"hero": "ROOK",
+	"goblin": "GOBLIN",
+	"king": "GLOB THE SLIME KING",
+}
+
+const LINES := {
+	1: [
+		["narrator", "Long ago, the Keep of {realm} was guarded by the Tether Knights."],
+		["narrator", "Their anchors let them snap back through space in the blink of an eye."],
+		["narrator", "Then Glob the Slime King oozed up from the deep, swallowed the Keep's gold and sealed every gate."],
+		["narrator", "Only one knight is left."],
+		["hero", "Rook, reporting for duty. Eight floors down, one Slime King. Easy."],
+		["narrator", "Grab every gate-coin to wake the portal. Space drops your anchor. Press it again to zip back!"],
+	],
+	2: [
+		["goblin", "Oi! Glob pays us in gold to guard these halls. Turn back, tin can!"],
+		["hero", "Goblins too? They charge in straight lines. I can use that."],
+	],
+	3: [
+		["hero", "These slimes keep getting bigger. Glob must be feeding them the gold."],
+		["narrator", "Big slimes take two hits. Knock them into the pits for extra points."],
+	],
+	4: [
+		["hero", "Four floors down. The air is getting {air}."],
+		["king", "Little knight... every coin you take, I will simply eat again."],
+		["hero", "He can talk?! Great. Just great."],
+	],
+	5: [
+		["narrator", "Halfway there. The power-ups of the old knights still glow in the dark."],
+		["hero", "Shield, haste, freeze, fury. Thanks, old friends."],
+	],
+	6: [
+		["goblin", "Glob is getting hungry! He says you will be dessert!"],
+		["hero", "Then he is about to get a very bad stomach ache."],
+	],
+	7: [
+		["hero", "One more floor. I can hear him gurgling down there."],
+		["narrator", "Three coins charge a blast. Save it for the king. You will need it."],
+	],
+	8: [
+		["king", "So. The last Tether Knight. You came all this way to be my snack?"],
+		["hero", "I came for the gold. And the Keep. Mostly the Keep."],
+		["king", "Then come and take it! My children, FEAST!"],
+		["narrator", "Defeat Glob the Slime King to open the final gate!"],
+	],
+}
+
+const ENDING := [
+	["king", "No... my gold... my beautiful gold..."],
+	["narrator", "With a final slash, Glob burst into a shower of coins."],
+	["narrator", "The gates of {realm} roared back to life, and the Keep was safe once more."],
+	["hero", "Not bad for the last knight, huh?"],
+	["narrator", "But deeper still, something else is stirring..."],
+]
+
+
+static func lines_for(key) -> Array:
+	var src: Array = ENDING if key is String else LINES.get(key, [])
+	var fire: bool = GameData.biome == "fire"
+	var out: Array = []
+	for l in src:
+		var text: String = l[1].replace("{realm}", "EMBERHOLD" if fire else "FROSTHOLD")
+		out.append([l[0], text.replace("{air}", "hotter" if fire else "colder")])
+	return out
+```
+
+</details>
+
+<details>
+<summary><code>dialogue.gd</code></summary>
+
+```gdscript
+extends CanvasLayer
+
+signal done
+
+const Story := preload("res://story.gd")
+const CPS := 45.0
+
+var lines: Array = []
+var index := -1
+var shown := 0.0
+var t := 0.0
+var panel: PanelContainer
+var portrait: TextureRect
+var portrait_box: Control
+var name_label: Label
+var text_label: Label
+var arrow: Label
+var skip_label: Label
+var last_blip := 0
+
+
+func start(story_lines: Array) -> void:
+	lines = story_lines
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = GameData.make_theme()
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", GameData.stone_box("panel", 14))
+	root.add_child(panel)
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = 24
+	panel.offset_right = -24
+	panel.offset_bottom = -24
+	panel.offset_top = -24
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	panel.add_child(row)
+
+	portrait_box = Control.new()
+	portrait_box.custom_minimum_size = Vector2(110, 110)
+	row.add_child(portrait_box)
+	portrait = TextureRect.new()
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.size = Vector2(110, 110)
+	portrait.pivot_offset = Vector2(55, 110)
+	portrait_box.add_child(portrait)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 10)
+	row.add_child(col)
+	name_label = Label.new()
+	name_label.add_theme_font_size_override("font_size", 16)
+	name_label.add_theme_color_override("font_color", GameData.pal().accent)
+	col.add_child(name_label)
+	text_label = Label.new()
+	text_label.add_theme_font_size_override("font_size", 16)
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_label.custom_minimum_size = Vector2(760, 64)
+	text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(text_label)
+	var foot := HBoxContainer.new()
+	col.add_child(foot)
+	skip_label = Label.new()
+	skip_label.text = "ESC: SKIP"
+	skip_label.add_theme_font_size_override("font_size", 16)
+	skip_label.modulate.a = 0.45
+	foot.add_child(skip_label)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(gap)
+	arrow = Label.new()
+	arrow.text = "SPACE / ENTER  >"
+	arrow.add_theme_font_size_override("font_size", 16)
+	foot.add_child(arrow)
+
+	panel.modulate.a = 0.0
+	create_tween().tween_property(panel, "modulate:a", 1.0, 0.25)
+	_next()
+
+
+func _next() -> void:
+	index += 1
+	if index >= lines.size():
+		_finish()
+		return
+	var speaker: String = lines[index][0]
+	name_label.text = Story.SPEAKERS.get(speaker, "")
+	name_label.visible = name_label.text != ""
+	text_label.text = lines[index][1]
+	text_label.visible_characters = 0
+	shown = 0.0
+	last_blip = 0
+	var tex := _portrait(speaker)
+	portrait_box.visible = tex != null
+	portrait.texture = tex
+	portrait.modulate = Color(1.0, 0.85, 0.4) if speaker == "king" else Color.WHITE
+	if tex != null:
+		portrait.scale = Vector2(0.8, 1.2)
+		create_tween().tween_property(portrait, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _portrait(speaker: String) -> Texture2D:
+	var p := GameData.pal()
+	var path: String = {"hero": p.hero, "goblin": p.goblin, "king": p.slime}.get(speaker, "")
+	if path == "":
+		return null
+	var tex: Texture2D = GameData.art(path)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	atlas.region = Rect2(GameData.used_rect(tex))
+	return atlas
+
+
+func _process(delta: float) -> void:
+	t += delta
+	arrow.modulate.a = 0.4 + 0.6 * float(int(t * 2.5) % 2) if _typed() else 0.0
+	if portrait_box.visible:
+		portrait.position.y = sin(t * 3.0) * 2.0
+	if _typed():
+		return
+	shown += delta * CPS
+	text_label.visible_characters = int(shown)
+	if text_label.visible_characters - last_blip >= 3:
+		last_blip = text_label.visible_characters
+		GameData.sfx("blip", true)
+
+
+func _typed() -> bool:
+	return text_label.visible_characters < 0 or text_label.visible_characters >= text_label.text.length()
+
+
+func _input(event: InputEvent) -> void:
+	if index >= lines.size():
+		return
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		_finish()
+		return
+	var advance: bool = event.is_action_pressed("ui_accept") or event.is_action_pressed("attack") or event.is_action_pressed("tether")
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		advance = true
+	if not advance:
+		return
+	get_viewport().set_input_as_handled()
+	if _typed():
+		_next()
+	else:
+		text_label.visible_characters = -1
+
+
+func _finish() -> void:
+	index = lines.size()
+	set_process(false)
+	var tw := create_tween()
+	tw.tween_property(panel, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(func():
+		done.emit()
+		queue_free())
 ```
 
 </details>
@@ -1233,6 +1764,8 @@ var pending_tether := false
 
 var sprite: Sprite2D
 var sprite_home := Vector2.ZERO
+var sprite_scale := Vector2.ONE
+var t := 0.0
 var shield_fx: Node2D
 
 
@@ -1250,6 +1783,7 @@ func _ready() -> void:
 	var p := GameData.pal()
 	GameData.fit_sprite(sprite, GameData.art(p.hero), 44.0, 14.0)
 	sprite_home = sprite.position
+	sprite_scale = sprite.scale
 	if game == null:
 		set_physics_process(false)
 		set_process_unhandled_input(false)
@@ -1286,6 +1820,9 @@ func _physics_process(delta: float) -> void:
 	attack_cd = max(0.0, attack_cd - delta)
 	haste = max(0.0, haste - delta)
 	fury = max(0.0, fury - delta)
+	t += delta
+	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
+	sprite.scale = sprite_scale * Vector2(1.0 + breath, 1.0 - breath)
 
 	var tint := Color.WHITE
 	if is_overcharged:
@@ -1331,9 +1868,14 @@ func try_move(d: Vector2i) -> void:
 	game.player_cell_changed()
 	var dur := 0.075 if haste > 0.0 else 0.115
 	scale = Vector2(0.85, 1.15)
+	game.burst(position + Vector2(0, 12), Color(0.85, 0.8, 0.75, 0.7), 4, {"speed": 40.0, "gravity": Vector2(0, -20), "life": 0.35, "size": 2.5, "dir": -Vector2(d), "spread": 60.0})
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "position", game.cell_to_world(cell), dur)
 	tw.tween_property(self, "scale", Vector2.ONE, dur)
+	tw.tween_property(sprite, "position:y", sprite_home.y - 6.0, dur * 0.5).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position:y", sprite_home.y, dur * 0.5).set_ease(Tween.EASE_IN).set_delay(dur * 0.5)
+	tw.tween_property(sprite, "rotation", 0.12 * d.x, dur * 0.5)
+	tw.tween_property(sprite, "rotation", 0.0, dur * 0.5).set_delay(dur * 0.5)
 	tw.chain().tween_callback(_move_done)
 
 
@@ -1369,8 +1911,11 @@ func attack() -> void:
 		cells.append(cell + facing - side)
 	game.player_attack(cells, 2 if all_round else 1, Vector2i.ZERO if all_round else facing, all_round)
 	var tw := sprite.create_tween()
+	tw.set_parallel(true)
 	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 6.0, 0.05)
-	tw.tween_property(sprite, "position", sprite_home, 0.1)
+	tw.tween_property(sprite, "rotation", 0.35 * (1.0 if sprite.flip_h else -1.0), 0.05)
+	tw.chain().tween_property(sprite, "position", sprite_home, 0.12)
+	tw.tween_property(sprite, "rotation", 0.0, 0.12)
 
 
 func tether() -> void:
@@ -1381,6 +1926,9 @@ func tether() -> void:
 		active_anchor.color = GameData.pal().accent
 		active_anchor.position = game.cell_to_world(cell)
 		game.objects.add_child(active_anchor)
+		GameData.sfx("anchor")
+		active_anchor.scale = Vector2(0.2, 0.2)
+		active_anchor.create_tween().tween_property(active_anchor, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
 	if anchor_cell == cell:
 		_clear_anchor()
@@ -1441,6 +1989,24 @@ func take_damage(amount: int) -> bool:
 		alive = false
 		game.game_over()
 	return true
+
+
+func die_anim() -> void:
+	set_physics_process(false)
+	sprite.modulate = Color(1, 0.45, 0.45)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "position:y", position.y - 20.0, 0.3).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "rotation", TAU * 2.0, 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "scale", Vector2(0.1, 0.1), 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate:a", 0.0, 1.0)
+
+
+func enter_portal(at: Vector2) -> void:
+	set_physics_process(false)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "position", at, 0.5).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(sprite, "rotation", TAU * 3.0, 0.7).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "scale", Vector2.ZERO, 0.7).set_ease(Tween.EASE_IN)
 ```
 
 </details>
@@ -1459,6 +2025,10 @@ var cell := Vector2i.ZERO
 var kind := "slime"
 var tough := false
 var hp := 1
+var max_hp := 1
+var summon_cd := 5.0
+var t := randf() * TAU
+var sprite_scale := Vector2.ONE
 var stun := 0.0
 var spawn_t := 0.0
 var flash := 0.0
@@ -1503,9 +2073,20 @@ func _ready() -> void:
 			hp = 2
 			GameData.fit_sprite(sprite, GameData.art(p.slime), 34.0, 13.0)
 			sprite.modulate = Color(0.85, 0.65, 1.0)
+		"king":
+			hp = 14
+			GameData.fit_sprite(sprite, GameData.art(p.slime), 66.0, 14.0)
+			sprite.modulate = Color(1.0, 0.85, 0.4)
+			var crown = load("res://gfx.gd").new()
+			crown.kind = "crown"
+			crown.color = Color(1.0, 0.8, 0.2)
+			crown.position = Vector2(0, -50)
+			add_child(crown)
 		_:
 			GameData.fit_sprite(sprite, GameData.art(p.slime), 25.0, 13.0)
 	sprite_home = sprite.position
+	sprite_scale = sprite.scale
+	max_hp = hp
 	if game == null:
 		set_physics_process(false)
 		return
@@ -1518,7 +2099,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1.0, 0.4))
-	draw_circle(Vector2.ZERO, 9.0 if kind == "slime" else 12.0, Color(0, 0, 0, 0.35))
+	draw_circle(Vector2.ZERO, {"slime": 9.0, "king": 22.0}.get(kind, 12.0), Color(0, 0, 0, 0.35))
 
 
 func _physics_process(delta: float) -> void:
@@ -1537,6 +2118,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		modulate = Color.WHITE
 
+	if not frozen:
+		t += delta * (3.0 if kind == "king" else 6.0)
+		var amp: float = 0.03 if kind == "goblin" else 0.07
+		sprite.scale = sprite_scale * Vector2(1.0 + sin(t) * amp, 1.0 - sin(t) * amp)
 	if not game.playing:
 		return
 	if spawn_t > 0.0:
@@ -1547,6 +2132,14 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		return
+
+	if kind == "king":
+		summon_cd -= delta
+		if summon_cd <= 0.0:
+			summon_cd = 7.0
+			scale = Vector2(1.3, 0.7)
+			create_tween().tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			game.king_summon(cell)
 
 	if kind == "goblin":
 		sprite.flip_h = game.player.position.x > position.x
@@ -1569,7 +2162,9 @@ func _physics_process(delta: float) -> void:
 	if step_cd <= 0.0:
 		var near: bool = int(game.dist.get(cell, 99)) <= 4
 		var wait := 0.36 if near else 0.55
-		if kind != "slime":
+		if kind == "king":
+			wait *= 1.8
+		elif kind != "slime":
 			wait *= 1.25
 		step_cd = wait * game.enemy_speed
 		_step()
@@ -1598,6 +2193,9 @@ func _step() -> void:
 		best = options[randi() % options.size()]
 	scale = Vector2(1.25, 0.75)
 	_go(cell + best, 0.14)
+	var hop := create_tween()
+	hop.tween_property(sprite, "position:y", sprite_home.y - 5.0, 0.07).set_ease(Tween.EASE_OUT)
+	hop.tween_property(sprite, "position:y", sprite_home.y, 0.07).set_ease(Tween.EASE_IN)
 
 
 func _can_charge() -> bool:
@@ -1657,6 +2255,10 @@ func hit(dmg: int, knock: Vector2i) -> void:
 		return
 	flash = 0.1
 	_cancel_windup()
+	GameData.sfx("enemy_hit", true)
+	game.burst(position + Vector2(0, -6), Color.WHITE, 6, {"speed": 120.0, "size": 2.0, "life": 0.3})
+	if kind == "king":
+		knock = Vector2i.ZERO
 	if knock != Vector2i.ZERO and game.is_hazard(cell + knock):
 		stun = 1.0
 		_go(cell + knock, 0.1)
@@ -1665,7 +2267,7 @@ func hit(dmg: int, knock: Vector2i) -> void:
 	if hp <= 0:
 		die(false)
 		return
-	stun = 0.5
+	stun = 0.15 if kind == "king" else 0.5
 	if knock != Vector2i.ZERO and game.enemy_can_enter(cell + knock, self):
 		_go(cell + knock, 0.1)
 
@@ -1777,6 +2379,8 @@ func _ready() -> void:
 	GameData.fit_sprite(flame, GameData.art("res://Untitled_2-removebg-preview.png"), 26.0, 12.0)
 	flame.material = GameData.tint_material(p.hazard)
 	base_scale = flame.scale
+	var fire: bool = GameData.biome == "fire"
+	add_child(GameData.particles(p.hazard.lightened(0.3), 3, false, {"life": 1.4, "speed": 22.0, "spread": 30.0, "gravity": Vector2(0, -18 if fire else 14), "box": Vector2(11, 8), "size": 2.0}))
 
 
 func _process(delta: float) -> void:
@@ -1805,7 +2409,7 @@ func _on_area_entered(_area: Area2D) -> void:
 ```gdscript
 extends Node2D
 
-const ONE_SHOT := ["ring", "burst", "slash"]
+const ONE_SHOT := ["ring", "burst", "slash", "splat"]
 
 var kind := "ring"
 var color := Color.WHITE
@@ -1870,6 +2474,24 @@ func _draw() -> void:
 			draw_set_transform(o, 0.0, Vector2.ONE)
 			_glyph()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"splat":
+			var a: float = 0.6 * (1.0 - k * k)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
+			draw_circle(Vector2.ZERO, r1, Color(color.darkened(0.25), a))
+			for i in 6:
+				var v := Vector2.from_angle(r0 + i * 1.1) * r1 * (1.1 + 0.25 * (i % 3))
+				draw_circle(v, r1 * (0.22 + 0.08 * (i % 2)), Color(color.darkened(0.25), a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"crown":
+			var bob: float = sin(t * 3.0) * 1.5
+			var pts := PackedVector2Array([Vector2(-12, 6), Vector2(-12, -6), Vector2(-6, 0), Vector2(0, -10), Vector2(6, 0), Vector2(12, -6), Vector2(12, 6)])
+			for i in pts.size():
+				pts[i].y += bob
+			draw_colored_polygon(pts, color)
+			pts.append(pts[0])
+			draw_polyline(pts, color.darkened(0.5), 1.5)
+			for x in [-6, 0, 6]:
+				draw_circle(Vector2(x, 2 + bob), 2.0, Color("ff4d63"))
 		"shield":
 			var c2 := Vector2(0, -6)
 			draw_circle(c2, 21.0, Color(color, 0.12))
@@ -1920,6 +2542,10 @@ var overlay_title: Label
 var overlay_body: Label
 var overlay_buttons: VBoxContainer
 var _sig := ""
+var boss_bar: Control
+var hint: Label
+var _last_hp := -1
+var _last_coins := 0
 
 
 func _ready() -> void:
@@ -1933,6 +2559,7 @@ func _ready() -> void:
 	add_child(root)
 	_build_bar()
 	_build_hint()
+	_build_boss_bar()
 	_build_banner()
 	_build_overlay()
 
@@ -2010,10 +2637,37 @@ func _build_bar() -> void:
 
 
 func _build_hint() -> void:
-	var hint := _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
+	hint = _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 8)
+
+
+func _build_boss_bar() -> void:
+	boss_bar = Control.new()
+	boss_bar.custom_minimum_size = Vector2(420, 40)
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_bar.visible = false
+	boss_bar.draw.connect(_draw_boss_bar)
+	root.add_child(boss_bar)
+	boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	boss_bar.offset_left = -210
+	boss_bar.offset_right = 210
+	boss_bar.offset_top = -52
+	boss_bar.offset_bottom = -8
+
+
+func _draw_boss_bar() -> void:
+	var b = game.boss
+	if b == null:
+		return
+	var w := boss_bar.size.x
+	var gold := Color(1, 0.82, 0.3)
+	boss_bar.draw_string(GameData.pixel_font(), Vector2(0, 14), "GLOB THE SLIME KING", HORIZONTAL_ALIGNMENT_CENTER, w, 16, gold)
+	boss_bar.draw_rect(Rect2(0, 22, w, 16), Color(0, 0, 0, 0.7))
+	boss_bar.draw_rect(Rect2(2, 24, (w - 4) * float(b.hp) / b.max_hp, 12), Color("e0404f"))
+	boss_bar.draw_rect(Rect2(2, 24, (w - 4) * float(b.hp) / b.max_hp, 4), Color("ff8a94"))
+	boss_bar.draw_rect(Rect2(0, 22, w, 16), gold, false, 2.0)
 
 
 func _build_banner() -> void:
@@ -2099,9 +2753,27 @@ func refresh() -> void:
 		hearts.custom_minimum_size.x = 26 * GameData.max_hp
 		hearts.queue_redraw()
 		pips.queue_redraw()
+		if _last_hp >= 0 and GameData.hp < _last_hp:
+			hearts.pivot_offset = hearts.size * 0.5
+			var tw := create_tween()
+			for i in 4:
+				tw.tween_property(hearts, "position:x", hearts.position.x + (5.0 if i % 2 == 0 else -5.0), 0.04)
+			tw.tween_property(hearts, "position:x", hearts.position.x, 0.04)
+		_last_hp = GameData.hp
+	if game.coins_got != _last_coins:
+		_last_coins = game.coins_got
+		obj_label.pivot_offset = obj_label.size * 0.5
+		obj_label.scale = Vector2(1.35, 1.35)
+		create_tween().tween_property(obj_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	boss_bar.visible = game.boss != null
+	hint.visible = not boss_bar.visible
+	if boss_bar.visible:
+		boss_bar.queue_redraw()
 	level_label.text = "LEVEL %d  ·  %s" % [GameData.level, game.map_name]
 	score_label.text = "SCORE  %05d" % GameData.total_score
-	if game.coins_got >= game.coins_total:
+	if game.boss != null:
+		obj_label.text = "DEFEAT THE KING"
+	elif game.portal.open:
 		obj_label.text = "PORTAL OPEN"
 	else:
 		obj_label.text = "COINS  %d / %d" % [game.coins_got, game.coins_total]
@@ -2122,6 +2794,9 @@ func show_banner(title: String, sub: String, secs: float) -> void:
 	banner_sub.visible = sub != ""
 	banner.visible = true
 	banner.modulate.a = 0.0
+	banner.pivot_offset = banner.size * 0.5
+	banner.scale = Vector2(0.7, 0.7)
+	create_tween().tween_property(banner, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if banner_tw:
 		banner_tw.kill()
 	banner_tw = create_tween()
@@ -2149,6 +2824,9 @@ func show_overlay(title: String, body: String, buttons: Array) -> void:
 	overlay.visible = true
 	overlay.modulate.a = 0.0
 	create_tween().tween_property(overlay, "modulate:a", 1.0, 0.2)
+	overlay_title.pivot_offset = overlay_title.size * 0.5
+	overlay_title.scale = Vector2(0.4, 0.4)
+	create_tween().tween_property(overlay_title, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.5).timeout
 	if is_instance_valid(first) and overlay.visible:
 		first.grab_focus()
@@ -2172,6 +2850,7 @@ var cards := {}
 var wall: Control
 var torches: Array = []
 var time := 0.0
+var embers: CPUParticles2D
 
 
 func _ready() -> void:
@@ -2185,6 +2864,8 @@ func _ready() -> void:
 	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wall.draw.connect(func(): GameData.draw_bricks(wall, Rect2(Vector2.ZERO, wall.size)))
 	add_child(wall)
+	embers = CPUParticles2D.new()
+	add_child(embers)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2204,7 +2885,7 @@ func _ready() -> void:
 	title_row.add_child(title)
 	title_row.add_child(_torch())
 
-	col.add_child(_label("Grab every coin. Open the portal. Don't get slimed.", 16))
+	col.add_child(_label("Glob the Slime King stole the gold. Only one knight is left.", 16))
 	if GameData.best_score > 0:
 		col.add_child(_label("Best run: %d points - level %d" % [GameData.best_score, GameData.best_level], 16, 0.7))
 
@@ -2234,10 +2915,18 @@ func _ready() -> void:
 
 	select_biome(GameData.biome)
 	play.grab_focus()
+	GameData.music("menu")
+	col.modulate.a = 0.0
+	create_tween().tween_property(col, "modulate:a", 1.0, 0.6)
 
 
 func _process(delta: float) -> void:
 	time += delta
+	title.pivot_offset = title.size * 0.5
+	title.rotation = sin(time * 1.3) * 0.02
+	title.scale = Vector2.ONE * (1.0 + sin(time * 2.0) * 0.025)
+	embers.position = Vector2(size.x * 0.5, size.y + 8.0)
+	embers.emission_rect_extents = Vector2(size.x * 0.5, 4.0)
 	for t in torches:
 		t.queue_redraw()
 
@@ -2321,6 +3010,10 @@ func select_biome(b: String) -> void:
 	theme = GameData.make_theme()
 	bg.color = p.bg
 	wall.queue_redraw()
+	var fresh := GameData.particles(p.hazard, 40, false, {"life": 6.0, "speed": 60.0, "spread": 20.0, "gravity": Vector2(0, -6), "box": Vector2(400, 4), "size": 3.0})
+	embers.replace_by(fresh)
+	embers.queue_free()
+	embers = fresh
 	title.add_theme_color_override("font_color", p.accent)
 	for key in cards:
 		cards[key].set_pressed_no_signal(key == b)
@@ -2328,7 +3021,7 @@ func select_biome(b: String) -> void:
 
 func _on_play_pressed() -> void:
 	GameData.new_run()
-	get_tree().change_scene_to_file("res://main.tscn")
+	GameData.go("res://main.tscn")
 ```
 
 </details>

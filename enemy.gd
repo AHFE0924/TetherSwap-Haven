@@ -8,6 +8,10 @@ var cell := Vector2i.ZERO
 var kind := "slime"
 var tough := false
 var hp := 1
+var max_hp := 1
+var summon_cd := 5.0
+var t := randf() * TAU
+var sprite_scale := Vector2.ONE
 var stun := 0.0
 var spawn_t := 0.0
 var flash := 0.0
@@ -52,9 +56,20 @@ func _ready() -> void:
 			hp = 2
 			GameData.fit_sprite(sprite, GameData.art(p.slime), 34.0, 13.0)
 			sprite.modulate = Color(0.85, 0.65, 1.0)
+		"king":
+			hp = 14
+			GameData.fit_sprite(sprite, GameData.art(p.slime), 66.0, 14.0)
+			sprite.modulate = Color(1.0, 0.85, 0.4)
+			var crown = load("res://gfx.gd").new()
+			crown.kind = "crown"
+			crown.color = Color(1.0, 0.8, 0.2)
+			crown.position = Vector2(0, -50)
+			add_child(crown)
 		_:
 			GameData.fit_sprite(sprite, GameData.art(p.slime), 25.0, 13.0)
 	sprite_home = sprite.position
+	sprite_scale = sprite.scale
+	max_hp = hp
 	if game == null:
 		set_physics_process(false)
 		return
@@ -67,7 +82,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1.0, 0.4))
-	draw_circle(Vector2.ZERO, 9.0 if kind == "slime" else 12.0, Color(0, 0, 0, 0.35))
+	draw_circle(Vector2.ZERO, {"slime": 9.0, "king": 22.0}.get(kind, 12.0), Color(0, 0, 0, 0.35))
 
 
 func _physics_process(delta: float) -> void:
@@ -86,6 +101,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		modulate = Color.WHITE
 
+	if not frozen:
+		t += delta * (3.0 if kind == "king" else 6.0)
+		var amp: float = 0.03 if kind == "goblin" else 0.07
+		sprite.scale = sprite_scale * Vector2(1.0 + sin(t) * amp, 1.0 - sin(t) * amp)
 	if not game.playing:
 		return
 	if spawn_t > 0.0:
@@ -96,6 +115,14 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		return
+
+	if kind == "king":
+		summon_cd -= delta
+		if summon_cd <= 0.0:
+			summon_cd = 7.0
+			scale = Vector2(1.3, 0.7)
+			create_tween().tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			game.king_summon(cell)
 
 	if kind == "goblin":
 		sprite.flip_h = game.player.position.x > position.x
@@ -118,7 +145,9 @@ func _physics_process(delta: float) -> void:
 	if step_cd <= 0.0:
 		var near: bool = int(game.dist.get(cell, 99)) <= 4
 		var wait := 0.36 if near else 0.55
-		if kind != "slime":
+		if kind == "king":
+			wait *= 1.8
+		elif kind != "slime":
 			wait *= 1.25
 		step_cd = wait * game.enemy_speed
 		_step()
@@ -147,6 +176,9 @@ func _step() -> void:
 		best = options[randi() % options.size()]
 	scale = Vector2(1.25, 0.75)
 	_go(cell + best, 0.14)
+	var hop := create_tween()
+	hop.tween_property(sprite, "position:y", sprite_home.y - 5.0, 0.07).set_ease(Tween.EASE_OUT)
+	hop.tween_property(sprite, "position:y", sprite_home.y, 0.07).set_ease(Tween.EASE_IN)
 
 
 func _can_charge() -> bool:
@@ -206,6 +238,10 @@ func hit(dmg: int, knock: Vector2i) -> void:
 		return
 	flash = 0.1
 	_cancel_windup()
+	GameData.sfx("enemy_hit", true)
+	game.burst(position + Vector2(0, -6), Color.WHITE, 6, {"speed": 120.0, "size": 2.0, "life": 0.3})
+	if kind == "king":
+		knock = Vector2i.ZERO
 	if knock != Vector2i.ZERO and game.is_hazard(cell + knock):
 		stun = 1.0
 		_go(cell + knock, 0.1)
@@ -214,7 +250,7 @@ func hit(dmg: int, knock: Vector2i) -> void:
 	if hp <= 0:
 		die(false)
 		return
-	stun = 0.5
+	stun = 0.15 if kind == "king" else 0.5
 	if knock != Vector2i.ZERO and game.enemy_can_enter(cell + knock, self):
 		_go(cell + knock, 0.1)
 

@@ -20,7 +20,7 @@ var PALETTES := {
 		"accent": Color("ff8a3d"), "hazard": Color("ff6a1f"), "pit": Color("260a05"),
 		"panel": Color("241210"), "panel_hi": Color("4a231a"), "text": Color("ffe9d6"),
 		"hero": "res://fire-removebg-preview.png", "slime": "res://slimec.png",
-		"goblin": "res://goblin_cyan.webp",
+		"goblin": "res://goblin_cyan.webp", "goo": Color("2fe0e6"), "goblin_goo": Color("4fc28a"),
 	},
 	"ice": {
 		"name": "ICE",
@@ -29,7 +29,7 @@ var PALETTES := {
 		"accent": Color("5cd6ff"), "hazard": Color("8af0ff"), "pit": Color("04121f"),
 		"panel": Color("0d1c2c"), "panel_hi": Color("1c3d5c"), "text": Color("e2f4ff"),
 		"hero": "res://cold-removebg-preview.png", "slime": "res://slime-removebg-preview (1).png",
-		"goblin": "res://goblin_red.png",
+		"goblin": "res://goblin_red.png", "goo": Color("c0503a"), "goblin_goo": Color("d0484a"),
 	},
 }
 
@@ -51,6 +51,111 @@ func _ready() -> void:
 	randomize()
 	_setup_input()
 	_load()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = -12.0
+	add_child(_music)
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.modulate.a = 0.0
+	layer.add_child(_fade)
+	get_tree().node_added.connect(_on_node_added)
+
+
+var _sfx := {}
+var _music: AudioStreamPlayer
+var _fade: ColorRect
+var _fading := false
+var story_seen := {}
+
+
+func _on_node_added(n: Node) -> void:
+	if n is Button:
+		n.pressed.connect(sfx.bind("click"))
+
+
+func sfx(sound: String, vary: bool = false) -> void:
+	if not _sfx.has(sound):
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://audio/%s.ogg" % sound)
+		p.max_polyphony = 4
+		add_child(p)
+		_sfx[sound] = p
+	_sfx[sound].pitch_scale = randf_range(0.9, 1.1) if vary else 1.0
+	_sfx[sound].play()
+
+
+func music(track: String) -> void:
+	if track == "":
+		_music.stop()
+		return
+	var stream: AudioStreamOggVorbis = load("res://audio/music_%s.ogg" % track)
+	if _music.stream == stream and _music.playing:
+		return
+	stream.loop = true
+	_music.stream = stream
+	_music.play()
+
+
+func go(path: String = "") -> void:
+	if _fading:
+		return
+	_fading = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	await create_tween().tween_property(_fade, "modulate:a", 1.0, 0.3).finished
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	if path == "":
+		get_tree().reload_current_scene()
+	else:
+		get_tree().change_scene_to_file(path)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fading = false
+	create_tween().tween_property(_fade, "modulate:a", 0.0, 0.4)
+
+
+func hitstop(secs: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(secs, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func particles(color: Color, amount: int, one_shot: bool, opts: Dictionary = {}) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.amount = amount
+	p.one_shot = one_shot
+	p.explosiveness = opts.get("burst", 1.0 if one_shot else 0.0)
+	p.lifetime = opts.get("life", 0.6)
+	p.direction = opts.get("dir", Vector2.UP)
+	p.spread = opts.get("spread", 180.0)
+	var speed: float = opts.get("speed", 90.0)
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.gravity = opts.get("gravity", Vector2(0, 220))
+	p.damping_min = opts.get("drag", 0.0)
+	p.damping_max = opts.get("drag", 0.0)
+	var size: float = opts.get("size", 3.0)
+	p.scale_amount_min = max(1.0, size * 0.5)
+	p.scale_amount_max = size
+	if opts.has("box"):
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = opts["box"]
+	elif opts.has("radius"):
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = opts["radius"]
+	var ramp := Gradient.new()
+	ramp.set_color(0, color)
+	ramp.set_color(1, Color(color, 0.0))
+	p.color_ramp = ramp
+	p.emitting = true
+	if one_shot:
+		p.finished.connect(p.queue_free)
+	return p
 
 
 func pal() -> Dictionary:

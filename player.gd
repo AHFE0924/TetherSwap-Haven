@@ -32,6 +32,8 @@ var pending_tether := false
 
 var sprite: Sprite2D
 var sprite_home := Vector2.ZERO
+var sprite_scale := Vector2.ONE
+var t := 0.0
 var shield_fx: Node2D
 
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	var p := GameData.pal()
 	GameData.fit_sprite(sprite, GameData.art(p.hero), 44.0, 14.0)
 	sprite_home = sprite.position
+	sprite_scale = sprite.scale
 	if game == null:
 		set_physics_process(false)
 		set_process_unhandled_input(false)
@@ -85,6 +88,9 @@ func _physics_process(delta: float) -> void:
 	attack_cd = max(0.0, attack_cd - delta)
 	haste = max(0.0, haste - delta)
 	fury = max(0.0, fury - delta)
+	t += delta
+	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
+	sprite.scale = sprite_scale * Vector2(1.0 + breath, 1.0 - breath)
 
 	var tint := Color.WHITE
 	if is_overcharged:
@@ -130,9 +136,14 @@ func try_move(d: Vector2i) -> void:
 	game.player_cell_changed()
 	var dur := 0.075 if haste > 0.0 else 0.115
 	scale = Vector2(0.85, 1.15)
+	game.burst(position + Vector2(0, 12), Color(0.85, 0.8, 0.75, 0.7), 4, {"speed": 40.0, "gravity": Vector2(0, -20), "life": 0.35, "size": 2.5, "dir": -Vector2(d), "spread": 60.0})
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "position", game.cell_to_world(cell), dur)
 	tw.tween_property(self, "scale", Vector2.ONE, dur)
+	tw.tween_property(sprite, "position:y", sprite_home.y - 6.0, dur * 0.5).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position:y", sprite_home.y, dur * 0.5).set_ease(Tween.EASE_IN).set_delay(dur * 0.5)
+	tw.tween_property(sprite, "rotation", 0.12 * d.x, dur * 0.5)
+	tw.tween_property(sprite, "rotation", 0.0, dur * 0.5).set_delay(dur * 0.5)
 	tw.chain().tween_callback(_move_done)
 
 
@@ -168,8 +179,11 @@ func attack() -> void:
 		cells.append(cell + facing - side)
 	game.player_attack(cells, 2 if all_round else 1, Vector2i.ZERO if all_round else facing, all_round)
 	var tw := sprite.create_tween()
+	tw.set_parallel(true)
 	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 6.0, 0.05)
-	tw.tween_property(sprite, "position", sprite_home, 0.1)
+	tw.tween_property(sprite, "rotation", 0.35 * (1.0 if sprite.flip_h else -1.0), 0.05)
+	tw.chain().tween_property(sprite, "position", sprite_home, 0.12)
+	tw.tween_property(sprite, "rotation", 0.0, 0.12)
 
 
 func tether() -> void:
@@ -180,6 +194,9 @@ func tether() -> void:
 		active_anchor.color = GameData.pal().accent
 		active_anchor.position = game.cell_to_world(cell)
 		game.objects.add_child(active_anchor)
+		GameData.sfx("anchor")
+		active_anchor.scale = Vector2(0.2, 0.2)
+		active_anchor.create_tween().tween_property(active_anchor, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
 	if anchor_cell == cell:
 		_clear_anchor()
@@ -240,3 +257,21 @@ func take_damage(amount: int) -> bool:
 		alive = false
 		game.game_over()
 	return true
+
+
+func die_anim() -> void:
+	set_physics_process(false)
+	sprite.modulate = Color(1, 0.45, 0.45)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "position:y", position.y - 20.0, 0.3).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "rotation", TAU * 2.0, 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "scale", Vector2(0.1, 0.1), 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate:a", 0.0, 1.0)
+
+
+func enter_portal(at: Vector2) -> void:
+	set_physics_process(false)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "position", at, 0.5).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(sprite, "rotation", TAU * 3.0, 0.7).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "scale", Vector2.ZERO, 0.7).set_ease(Tween.EASE_IN)
