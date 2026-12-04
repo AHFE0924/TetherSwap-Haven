@@ -6,6 +6,7 @@ const MOVES := {
 	"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT,
 }
 const CHARGE_COINS := 3
+const SWING_TIME := 0.24
 
 @export var anchor_scene: PackedScene
 
@@ -34,6 +35,9 @@ var sprite: Sprite2D
 var sprite_home := Vector2.ZERO
 var sprite_scale := Vector2.ONE
 var t := 0.0
+var walk_t := 0.0
+var swing_t := 0.0
+var step_grace := 0.0
 var shield_fx: Node2D
 
 
@@ -48,8 +52,13 @@ func _ready() -> void:
 	if sprite == null:
 		sprite = Sprite2D.new()
 		add_child(sprite)
-	var p := GameData.pal()
-	GameData.fit_sprite(sprite, GameData.art(p.hero), 44.0, 14.0)
+	sprite.texture = load("res://anim/knight_%s.png" % GameData.biome)
+	sprite.region_enabled = false
+	sprite.hframes = 9
+	sprite.centered = true
+	sprite.scale = Vector2.ONE * (44.0 / 66.0)
+	sprite.offset = Vector2(0, -14)
+	sprite.position = Vector2(0, 14.0 - 22.0)
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	if game == null:
@@ -91,6 +100,18 @@ func _physics_process(delta: float) -> void:
 	t += delta
 	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
 	sprite.scale = sprite_scale * Vector2(1.0 + breath, 1.0 - breath)
+	step_grace = max(0.0, step_grace - delta)
+	if swing_t > 0.0:
+		swing_t -= delta
+		sprite.frame = 5 + clampi(int((1.0 - swing_t / SWING_TIME) * 4.0), 0, 3)
+	elif dashing:
+		sprite.frame = 6
+	elif is_moving or step_grace > 0.0:
+		walk_t += delta
+		sprite.frame = 1 + int(walk_t * 11.0) % 4
+	else:
+		walk_t = 0.0
+		sprite.frame = 0
 
 	var tint := Color.WHITE
 	if is_overcharged:
@@ -140,15 +161,14 @@ func try_move(d: Vector2i) -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "position", game.cell_to_world(cell), dur)
 	tw.tween_property(self, "scale", Vector2.ONE, dur)
-	tw.tween_property(sprite, "position:y", sprite_home.y - 6.0, dur * 0.5).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position:y", sprite_home.y - 3.0, dur * 0.5).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "position:y", sprite_home.y, dur * 0.5).set_ease(Tween.EASE_IN).set_delay(dur * 0.5)
-	tw.tween_property(sprite, "rotation", 0.12 * d.x, dur * 0.5)
-	tw.tween_property(sprite, "rotation", 0.0, dur * 0.5).set_delay(dur * 0.5)
 	tw.chain().tween_callback(_move_done)
 
 
 func _move_done() -> void:
 	is_moving = false
+	step_grace = 0.1
 	game.player_arrived()
 
 
@@ -179,11 +199,9 @@ func attack() -> void:
 		cells.append(cell + facing - side)
 	game.player_attack(cells, 2 if all_round else 1, Vector2i.ZERO if all_round else facing, all_round)
 	var tw := sprite.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 6.0, 0.05)
-	tw.tween_property(sprite, "rotation", 0.35 * (1.0 if sprite.flip_h else -1.0), 0.05)
-	tw.chain().tween_property(sprite, "position", sprite_home, 0.12)
-	tw.tween_property(sprite, "rotation", 0.0, 0.12)
+	swing_t = SWING_TIME
+	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 4.0, 0.06)
+	tw.tween_property(sprite, "position", sprite_home, 0.12)
 
 
 func tether() -> void:
@@ -216,6 +234,24 @@ func tether() -> void:
 	tw.tween_property(self, "position", game.cell_to_world(cell), 0.15)
 	tw.tween_property(self, "scale", Vector2.ONE, 0.15)
 	tw.chain().tween_callback(_dash_done)
+	for i in 4:
+		get_tree().create_timer(i * 0.035).timeout.connect(_ghost)
+
+
+func _ghost() -> void:
+	var g := Sprite2D.new()
+	g.texture = sprite.texture
+	g.hframes = sprite.hframes
+	g.frame = sprite.frame
+	g.flip_h = sprite.flip_h
+	g.offset = sprite.offset
+	g.scale = sprite.scale * scale
+	g.modulate = Color(GameData.pal().accent, 0.55)
+	game.fx_layer.add_child(g)
+	g.global_position = sprite.global_position
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(g.queue_free)
 
 
 func _dash_done() -> void:

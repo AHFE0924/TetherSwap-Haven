@@ -535,7 +535,8 @@ func _take_powerup(c: Vector2i) -> void:
 func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> void:
 	GameData.sfx("sword", true)
 	var col: Color = GameData.POWER_COLORS["fury"] if all_round else Color.WHITE
-	_fx("slash", player.position + Vector2(0, -4), col, {"life": 0.16, "dir": Vector2(dir), "full": all_round})
+	if all_round or dir.y != 0:
+		_fx("slash", player.position + Vector2(0, -4), col, {"life": 0.16, "dir": Vector2(dir), "full": all_round})
 	for e in enemies.duplicate():
 		if e.dead:
 			continue
