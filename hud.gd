@@ -264,6 +264,8 @@ func refresh() -> void:
 			parts.append("[%s] %s %s" % [s.key, s.name, "READY" if cd <= 0.0 else "%.1f" % cd])
 	skill_label.text = "   ".join(parts)
 	skill_label.visible = true
+	skill_label.offset_top = -92.0 if boss_bar.visible else -64.0
+	skill_label.offset_bottom = skill_label.offset_top + 24.0
 	if game.boss != null:
 		obj_label.text = "DEFEAT THE KING"
 	elif game.portal.open:
