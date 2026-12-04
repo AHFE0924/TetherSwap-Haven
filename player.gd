@@ -30,6 +30,9 @@ var attack_cd := 0.0
 var shield := false
 var haste := 0.0
 var fury := 0.0
+var spin_cd := 0.0
+var bolt_cd := 0.0
+var blade := 19.0
 
 var active_anchor: Node2D = null
 var anchor_cell := Vector2i.ZERO
@@ -77,9 +80,11 @@ func _ready() -> void:
 	trail.draw.connect(_draw_trail)
 	sprite.add_child(trail)
 	sword = Sprite2D.new()
-	sword.texture = load("res://anim/weapon_regular_sword.png")
+	sword.texture = load("res://anim/%s.png" % GameData.wpn().tex)
 	sword.centered = false
-	sword.offset = Vector2(-5, -18)
+	var ws: Vector2 = sword.texture.get_size()
+	sword.offset = Vector2(-floor(ws.x / 2.0), -(ws.y - 3.0))
+	blade = ws.y - 2.0
 	sword.position = HAND
 	sword.rotation = REST_ANGLE
 	sprite.add_child(sword)
@@ -110,6 +115,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("attack"):
 		attack()
+	elif event.is_action_pressed("skill_spin"):
+		spin()
+	elif event.is_action_pressed("skill_bolt"):
+		bolt()
 	elif event.is_action_pressed("tether"):
 		pending_tether = true
 	else:
@@ -123,6 +132,8 @@ func _physics_process(delta: float) -> void:
 	attack_cd = max(0.0, attack_cd - delta)
 	haste = max(0.0, haste - delta)
 	fury = max(0.0, fury - delta)
+	spin_cd = max(0.0, spin_cd - delta)
+	bolt_cd = max(0.0, bolt_cd - delta)
 	t += delta
 	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
 	sprite.scale = sprite_scale * Vector2(flip * (1.0 + breath), 1.0 - breath)
@@ -172,6 +183,8 @@ func try_move(d: Vector2i) -> void:
 	cell = target
 	game.player_cell_changed()
 	var dur := 0.075 if haste > 0.0 else 0.115
+	if "swift" in GameData.skills:
+		dur *= 0.8
 	scale = Vector2(0.85, 1.15)
 	game.burst(position + Vector2(0, 12), Color(0.85, 0.8, 0.75, 0.7), 4, {"speed": 40.0, "gravity": Vector2(0, -20), "life": 0.35, "size": 2.5, "dir": -Vector2(d), "spread": 60.0})
 	var tw := create_tween().set_parallel(true)
@@ -200,7 +213,8 @@ func bounce_back() -> void:
 func attack() -> void:
 	if attack_cd > 0.0:
 		return
-	attack_cd = 0.3
+	var w := GameData.wpn()
+	attack_cd = w.cd
 	var all_round := fury > 0.0
 	var cells: Array = [cell]
 	if all_round:
@@ -210,15 +224,42 @@ func attack() -> void:
 					cells.append(cell + Vector2i(dx, dy))
 	else:
 		var side := Vector2i(facing.y, facing.x)
-		cells.append(cell + facing)
-		cells.append(cell + facing + side)
-		cells.append(cell + facing - side)
-	game.player_attack(cells, 2 if all_round else 1, Vector2i.ZERO if all_round else facing, all_round)
+		for r in range(1, w.reach + 1):
+			if r > 1 and game.is_wall(cell + facing * (r - 1)):
+				break
+			cells.append(cell + facing * r)
+			if w.wide:
+				cells.append(cell + facing * r + side)
+				cells.append(cell + facing * r - side)
+	game.player_attack(cells, max(w.dmg, 2) if all_round else w.dmg, Vector2i.ZERO if all_round else facing, all_round)
 	var tw := sprite.create_tween()
 	swing_t = SWING_TIME
 	tw.tween_property(sprite, "position", sprite_home - Vector2(facing) * 2.0, 0.09).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 5.0, 0.07).set_ease(Tween.EASE_IN)
 	tw.tween_property(sprite, "position", sprite_home, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func spin() -> void:
+	if not "spin" in GameData.skills or spin_cd > 0.0:
+		return
+	spin_cd = GameData.SKILLS.spin.cd
+	attack_cd = 0.25
+	swing_t = SWING_TIME
+	game.player_spin()
+	sprite.rotation = 0.0
+	sprite.create_tween().tween_property(sprite, "rotation", TAU * flip, 0.3).set_ease(Tween.EASE_OUT)
+	for i in 3:
+		get_tree().create_timer(i * 0.06).timeout.connect(_ghost)
+
+
+func bolt() -> void:
+	if not "bolt" in GameData.skills or bolt_cd > 0.0:
+		return
+	bolt_cd = GameData.SKILLS.bolt.cd
+	game.cast_bolt(facing)
+	var tw := sprite.create_tween()
+	tw.tween_property(sprite, "position", sprite_home - Vector2(facing) * 4.0, 0.06)
+	tw.tween_property(sprite, "position", sprite_home, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func tether() -> void:
@@ -363,10 +404,10 @@ func _draw_trail() -> void:
 	var c := Color(1.0, 0.95, 0.82)
 	for i in steps + 1:
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 19.0)
+		pts.append(sword.position + Vector2.from_angle(a) * blade)
 		cols.append(Color(c, trail_alpha * (1.0 - float(i) / steps)))
 	for i in range(steps, -1, -1):
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 7.0)
+		pts.append(sword.position + Vector2.from_angle(a) * blade * 0.35)
 		cols.append(Color(c, 0.0))
 	trail.draw_polygon(pts, cols)

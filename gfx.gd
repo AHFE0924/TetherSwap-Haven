@@ -1,6 +1,6 @@
 extends Node2D
 
-const ONE_SHOT := ["ring", "burst", "slash", "splat"]
+const ONE_SHOT := ["ring", "burst", "slash", "splat", "explosion", "spark", "shock", "flash"]
 
 var kind := "ring"
 var color := Color.WHITE
@@ -12,10 +12,16 @@ var open := false
 var dir := Vector2.RIGHT
 var full := false
 var t := 0.0
+var slots := 0
+var lit := 0
+var open_t := 0.0
+var lit_t := {}
 
 
 func _process(delta: float) -> void:
 	t += delta
+	if open:
+		open_t = min(1.0, open_t + delta * 1.4)
 	if kind in ONE_SHOT and t >= life:
 		queue_free()
 		return
@@ -47,17 +53,36 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0)]), color)
 			draw_colored_polygon(PackedVector2Array([Vector2(0, -3), Vector2(3, 0), Vector2(0, 3), Vector2(-3, 0)]), Color.WHITE)
 		"portal":
-			if open:
-				draw_circle(Vector2.ZERO, 15.0 + 2.0 * sin(t * 4.0), Color(color, 0.28))
-				draw_circle(Vector2.ZERO, 12.0, Color(0.02, 0.02, 0.05, 0.9))
-				for i in 3:
-					var a0: float = t * 3.0 + i * 2.1
-					draw_arc(Vector2.ZERO, 4.0 + i * 3.5, a0, a0 + 4.2, 20, Color.WHITE.lerp(color, i / 2.0), 2.0, true)
-			else:
-				draw_circle(Vector2.ZERO, 12.0, Color(0.05, 0.05, 0.08, 0.85))
-				draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 32, Color(0.55, 0.55, 0.62, 0.9), 2.0, true)
-				draw_line(Vector2(-5, -5), Vector2(5, 5), Color(0.55, 0.55, 0.62, 0.9), 2.0)
-				draw_line(Vector2(-5, 5), Vector2(5, -5), Color(0.55, 0.55, 0.62, 0.9), 2.0)
+			_portal()
+		"explosion":
+			for i in 7:
+				var a := r0 + i * TAU / 7.0
+				var v := Vector2.from_angle(a) * r1 * ease(k, 0.4) * (0.7 + 0.3 * (i % 2))
+				var pr: float = r1 * 0.45 * (1.0 - k)
+				draw_circle(v + Vector2(0, -k * 10.0), pr * 1.3, Color(0.25, 0.22, 0.22, 0.5 * (1.0 - k)))
+				draw_circle(v, pr, color.lerp(Color(1, 0.95, 0.6), 1.0 - k))
+			draw_circle(Vector2.ZERO, r1 * 0.55 * (1.0 - k * k), Color(1, 1, 0.85, 1.0 - k))
+			draw_arc(Vector2.ZERO, r1 * (0.6 + k), 0.0, TAU, 40, Color(color, 1.0 - k), 3.0 * (1.0 - k) + 1.0, true)
+		"spark":
+			var sz: float = r1 * sin(k * PI)
+			draw_set_transform(Vector2.ZERO, r0 + k * 1.5, Vector2.ONE)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -sz), Vector2(sz * 0.22, -sz * 0.22), Vector2(sz, 0), Vector2(sz * 0.22, sz * 0.22), Vector2(0, sz), Vector2(-sz * 0.22, sz * 0.22), Vector2(-sz, 0), Vector2(-sz * 0.22, -sz * 0.22)]), Color(color, 1.0 - k * 0.5))
+			draw_circle(Vector2.ZERO, sz * 0.25, Color.WHITE)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"shock":
+			draw_set_transform(Vector2(0, 10), 0.0, Vector2(1.0, 0.45))
+			for i in 2:
+				var kk: float = clamp(k * 1.3 - i * 0.3, 0.0, 1.0)
+				draw_arc(Vector2.ZERO, r1 * ease(kk, 0.4), 0.0, TAU, 40, Color(color, 1.0 - kk), 6.0 * (1.0 - kk) + 1.0, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"flash":
+			draw_circle(Vector2.ZERO, r1, Color(color, 0.8 * (1.0 - k)))
+		"bolt":
+			var back := -dir.normalized()
+			for i in 6:
+				draw_circle(back * i * 4.0, 6.0 - i, Color(color, 0.8 - i * 0.12))
+			draw_circle(Vector2.ZERO, 7.0 + sin(t * 30.0), Color(color, 0.5))
+			draw_circle(Vector2.ZERO, 4.0, Color(1, 1, 0.9))
 		"powerup":
 			var o := Vector2(0.0, sin(t * 3.0) * 2.0)
 			draw_circle(o, 12.0, color.darkened(0.7))
@@ -106,3 +131,48 @@ func _glyph() -> void:
 			for i in 8:
 				pts.append(Vector2.from_angle(i * TAU / 8.0 - PI / 2.0) * (9.0 if i % 2 == 0 else 3.5))
 			draw_colored_polygon(pts, color)
+
+
+func _portal() -> void:
+	var stone := Color(0.55, 0.55, 0.62)
+	var glow: float = ease(open_t, 0.4)
+	if open_t > 0.0:
+		var beam_h: float = 70.0 * glow * (1.0 - 0.35 * open_t) + 6.0 * sin(t * 5.0)
+		draw_rect(Rect2(-10, -beam_h, 20, beam_h), Color(color, 0.12 * glow))
+		draw_rect(Rect2(-4, -beam_h, 8, beam_h), Color(color, 0.18 * glow))
+		draw_circle(Vector2.ZERO, (17.0 + 2.0 * sin(t * 4.0)) * glow, Color(color, 0.3))
+		draw_circle(Vector2.ZERO, 13.0 * glow, Color(0.02, 0.01, 0.06, 0.95))
+		for arm in 4:
+			var pts := PackedVector2Array()
+			for j in 12:
+				var f := j / 11.0
+				var a: float = t * 4.0 + arm * TAU / 4.0 + f * 3.2
+				pts.append(Vector2.from_angle(a) * (2.0 + f * 11.0) * glow)
+			draw_polyline(pts, Color.WHITE.lerp(color, 0.4 + 0.15 * arm), 1.6, true)
+		for i in 6:
+			var a2: float = -t * 2.0 + i * TAU / 6.0
+			var rr: float = 15.0 + 2.0 * sin(t * 6.0 + i)
+			draw_circle(Vector2.from_angle(a2) * rr * glow, 1.6, Color(1, 1, 1, 0.9))
+		if open_t < 1.0:
+			draw_arc(Vector2.ZERO, 14.0 + 50.0 * open_t, 0.0, TAU, 40, Color(color, 1.0 - open_t), 4.0, true)
+	else:
+		draw_circle(Vector2.ZERO, 12.0, Color(0.05, 0.05, 0.08, 0.85))
+		draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 32, Color(stone, 0.9), 2.0, true)
+		draw_circle(Vector2.ZERO, 4.0 + 2.0 * float(lit) / max(slots, 1), Color(color, 0.25 + 0.5 * float(lit) / max(slots, 1)))
+	for i in slots:
+		var a3: float = -PI / 2.0 + i * TAU / max(slots, 1) + (t * 0.8 if open_t > 0.0 else 0.0)
+		var p := Vector2.from_angle(a3) * 16.0
+		var on: bool = i < lit or open_t > 0.0
+		if on:
+			var since: float = t - float(lit_t.get(i, -9.0))
+			var pop: float = 1.0 + 1.5 * max(0.0, 1.0 - since * 4.0)
+			draw_circle(p, 3.2 * pop, Color(color, 0.35))
+			draw_circle(p, 1.8 * pop, Color(1, 1, 0.9))
+		else:
+			draw_circle(p, 1.8, Color(stone, 0.6))
+
+
+func light_rune() -> void:
+	if lit < slots:
+		lit_t[lit] = t
+		lit += 1

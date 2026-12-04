@@ -16,6 +16,8 @@ You play Rook, the last Tether Knight. Fight down eight floors of a slime-filled
 | Move | WASD or arrow keys (hold to keep moving) |
 | Slash | J or X |
 | Tether | Space |
+| Whirlwind skill | K or C (once bought) |
+| Magic Bolt skill | L or V (once bought) |
 | Pause | Esc or P |
 
 ## Story
@@ -37,7 +39,44 @@ The lines are in `story.gd`, so they are easy to change.
 - **Slash:** hits the three tiles in front of you and pushes enemies back. Push an enemy into a pit for bonus points.
 - **Tether:** press Space to drop an anchor. Press Space again to zip back to it. Enemies on the line get cut. An enemy standing on the anchor gets thrown to where you were.
 - **Blast:** every 3 coins charge a blast. Your next zip explodes at both ends.
+- **Gold:** coins give 3 gold, defeated enemies drop gold, and clearing a level gives a bonus. Spend it in the shop between levels.
 - **Game over:** when you run out of hearts. Your best score is saved.
+
+## The shop
+
+After every level you visit the Wandering Wizard before going deeper. Buy with a click. He talks back, and every purchase has its own sound and a burst of sparkles. Everything you buy lasts for the whole run.
+
+**Weapons.** Each one has its own sprite, swing and stats. Bought weapons can be swapped for free.
+
+| Weapon | Price | Damage | Notes |
+| --- | --- | --- | --- |
+| Rusty Sword | start | 1 | Hits the 3 tiles in front |
+| Katana | 35 | 1 | Swings twice as fast |
+| Spear | 45 | 2 | Hits 2 tiles straight ahead |
+| Battle Axe | 55 | 2 | Hits the 3 tiles in front |
+| Big Hammer | 80 | 3 | Slow, but cracks the floor with a shockwave and shakes the screen |
+| Golden Sword | 140 | 3 | Fast, and reaches 2 rows deep |
+
+**Skills.**
+
+| Skill | Price | Effect |
+| --- | --- | --- |
+| Whirlwind | 40 | K: spin and hit all 8 tiles around you. 4 second cooldown |
+| Magic Bolt | 50 | L: fire a bolt that flies until it hits a wall or enemy, then explodes in a 3x3 area. 2.5 second cooldown |
+| Coin Magnet | 30 | Also grab coins on the tiles next to you |
+| Swift Boots | 35 | Move 20% faster |
+| Lifesteal | 60 | Every 8th kill heals a heart |
+
+**Potions.**
+
+| Potion | Price | Effect |
+| --- | --- | --- |
+| Health Potion | 15 | Restore 1 heart |
+| Heart Elixir | 60 | +1 max heart (up to 5) |
+| Ward Potion | 20 | Start the next level with a shield |
+| Lucky Brew | 25 | Double gold on the next level |
+
+Skill cooldowns show in the bottom-left corner during a level.
 
 ## Levels and maps
 
@@ -54,7 +93,18 @@ There are six map layouts:
 | 5 | The Gauntlet | Long walls with gaps at the top and bottom |
 | 6 | Ruins | Broken wall pieces |
 
-After level 6 the layout is picked at random. Each level adds more coins, pits and enemies, and the enemies get a little faster.
+After level 6 the layout is picked at random. Each level adds more coins, pits and enemies, and the enemies get a little faster. New enemy types join as you go deeper.
+
+From level 3, a floor can roll a random twist, shown when the level starts:
+
+| Twist | Effect |
+| --- | --- |
+| Gold Rush | Double gold |
+| Swarm | More monsters, spawning faster |
+| Elite Floor | More big slimes and orcs, 1.5x gold |
+| Blessed | Three extra power-ups on the floor |
+
+After level 8 the game keeps going. Enemies get extra health, and the Slime King comes back every 8 levels.
 
 ## Enemies
 
@@ -63,6 +113,8 @@ After level 6 the layout is picked at random. Each level adds more coins, pits a
 | Slime | 1 | Hops toward you along the shortest path |
 | Big slime | 2 | Same as a slime, but slower. Appears from level 3 |
 | Goblin | 2 | When it lines up with you, it flashes red, then charges up to 5 tiles in a straight line. Appears from level 2 |
+| Skeleton | 2 | Fast. Appears from level 3 |
+| Orc warrior | 4 | Slow and tough, drops lots of gold. Appears from level 5 |
 | Glob the Slime King | 14 | The level 8 boss. Wears a crown, moves slowly, can't be pushed into pits, and calls in two slimes every 7 seconds. His health bar shows at the bottom of the screen |
 
 Step sideways when a goblin flashes red.
@@ -97,6 +149,8 @@ The knights, slimes, goblins and coins use hand-drawn frame animation from [Dung
 - Defeated enemies burst into goo in their own colour and leave a splat on the floor that fades away.
 - Hits flash white and throw sparks. Big hits pause the game for a split second (hit-stop) and shake the screen.
 - Pits give off embers (fire) or frost sparkles (ice). The portal swirls once it opens.
+- The portal has a rune for every coin on the map. Each coin lights one up with a chime. When the last one lights, the portal bursts open with a flash, a beam of light, spinning arms and particles that swirl into it. Stepping in pulls the knight inside with a white flash.
+- Effects drawn in code: fiery explosions with smoke for kills and bolts, star sparks on every hit, a ground shockwave for the hammer, a glowing bolt with a trail.
 - The camera zooms in at the start of each level, and screens fade to black between scenes.
 - The hearts shake when you lose one, the coin counter pops on each coin, and banners and titles bounce in.
 - The menu title sways and embers drift up the screen.
@@ -121,7 +175,11 @@ To swap a sound, replace its `.ogg` file and keep the name.
 | `slime.ogg`, `goblin.ogg` | Slime or goblin defeated | Kenney Sci-Fi Sounds, FPS Starter Kit (CC0) |
 | `spikes.ogg`, `hurt.ogg`, `shield_break.ogg` | Stepping on a pit, losing a heart, shield blocking | Kenney Impact Sounds (CC0) |
 | `powerup.ogg`, `haste.ogg`, `heal.ogg` | Power-up, speed boost, heart restored | Kenney Digital Audio (CC0) |
-| `portal.ogg` | Portal opens | Kenney Digital Audio (CC0) |
+| `portal.ogg`, `warp.ogg`, `rune.ogg` | Portal opens, entering the portal or leaving the shop, a portal rune lights up | Kenney Digital Audio (CC0) |
+| `buy.ogg`, `equip.ogg`, `error.ogg`, `potion.ogg`, `unlock.ogg` | Buying, equipping a weapon, not enough gold, drinking a potion, learning a skill or a floor twist | Kenney RPG Audio, Interface Sounds, Digital Audio (CC0) |
+| `spin.ogg`, `heavy.ogg` | Whirlwind, Big Hammer swing | Kenney RPG Audio, Impact Sounds (CC0) |
+| `bolt.ogg`, `bolt_hit.ogg` | Magic Bolt cast and explosion | Kenney Sci-Fi Sounds (CC0) |
+| `bones.ogg`, `orc.ogg` | Skeleton or orc defeated | Kenney Impact Sounds (CC0) |
 | `roar.ogg`, `summon.ogg` | Slime King appears or dies, Slime King calls slimes | Kenney Sci-Fi Sounds, Digital Audio (CC0) |
 | `blip.ogg`, `click.ogg` | Story text typing, any button | Kenney Interface Sounds (CC0) |
 
@@ -147,6 +205,8 @@ This is the list of changes made to the first version of the game.
 12. **Story.** Eight chapters of dialogue with portraits, a boss fight against Glob the Slime King on level 8, and an ending.
 13. **Animation.** Hand-drawn idle and run cycles for the knight, goblins, slimes and coins, a code-swung sword with a smear trail, dash afterimages, breathing, hopping, squash and stretch, particles, goo splats, hit-stop, camera zoom and screen fades.
 14. **Sound.** Music for the menu, each biome, the boss and the ending, plus sound effects for every action.
+15. **Progression.** Gold, a shop between levels with 6 weapons, 5 skills and 4 potions, two new enemies (skeleton, orc), random floor twists and endless scaling.
+16. **Portal and effects.** A rune portal that charges up with each coin, then opens with a beam and a swirl, plus animated explosions, sparks and shockwaves.
 
 ## Files
 
@@ -156,16 +216,18 @@ This is the list of changes made to the first version of the game.
 | `main.gd` | Runs one level: builds the map, places everything, and applies the rules |
 | `board.gd` | Draws the floor and walls |
 | `player.gd` | The knight: moving, slashing, tether, taking damage |
-| `enemy.gd` | Slimes, big slimes, goblins and the Slime King |
+| `enemy.gd` | Slimes, big slimes, goblins, skeletons, orcs and the Slime King |
 | `coin.gd` | The spinning coin |
 | `hazard.gd` | The pit with a flame |
 | `gfx.gd` | Shapes drawn in code: anchor, portal, power-ups and effects |
 | `hud.gd` | The in-game interface |
 | `menu.gd` | The title screen |
+| `shop.gd`, `shop.tscn` | The Wandering Wizard's shop between levels |
 | `story.gd` | All the story lines, and which level each scene plays before |
 | `dialogue.gd` | The dialogue box: portrait, name, typing text |
 | `audio/` | Music and sound effects |
-| `anim/*_f0.png` to `*_f3.png` | Animation frames for the knights, goblins, slimes and coins, plus the two swords. From DungeonTileset II by 0x72 (CC0) |
+| `anim/*_f0.png` to `*_f3.png` | Animation frames for the knights, goblins, slimes, skeletons, orcs, the wizard and coins. From DungeonTileset II by 0x72 (CC0) |
+| `anim/weapon_*.png`, `anim/flask_*.png` | Weapon and potion pictures. From DungeonTileset II by 0x72 (CC0) |
 | `main.tscn`, `menu.tscn` | The two scenes. Both are almost empty because the scripts build everything |
 | `player.tscn`, `enemy.tscn`, `coin.tscn`, `hazard.tscn` | Small scenes for each object |
 
@@ -197,6 +259,34 @@ var hp: int = START_HP
 var max_hp: int = START_HP
 var best_score: int = 0
 var best_level: int = 0
+var gold: int = 0
+var weapon: String = "sword"
+var owned: Array = ["sword"]
+var skills: Array = []
+var ward := false
+var lucky := false
+
+const WEAPONS := {
+	"sword": {"name": "RUSTY SWORD", "tex": "weapon_regular_sword", "dmg": 1, "cd": 0.3, "reach": 1, "wide": true, "price": 0, "sound": "sword", "desc": "Trusty and balanced"},
+	"katana": {"name": "KATANA", "tex": "weapon_katana", "dmg": 1, "cd": 0.15, "reach": 1, "wide": true, "price": 35, "sound": "sword", "desc": "Twice as fast"},
+	"spear": {"name": "SPEAR", "tex": "weapon_spear", "dmg": 2, "cd": 0.3, "reach": 2, "wide": false, "price": 45, "sound": "sword", "desc": "Hits 2 tiles ahead"},
+	"axe": {"name": "BATTLE AXE", "tex": "weapon_axe", "dmg": 2, "cd": 0.34, "reach": 1, "wide": true, "price": 55, "sound": "sword", "desc": "Double damage"},
+	"hammer": {"name": "BIG HAMMER", "tex": "weapon_big_hammer", "dmg": 3, "cd": 0.55, "reach": 1, "wide": true, "price": 80, "sound": "heavy", "desc": "Crush and shake"},
+	"golden": {"name": "GOLDEN SWORD", "tex": "weapon_golden_sword", "dmg": 3, "cd": 0.24, "reach": 2, "wide": true, "price": 140, "sound": "sword", "desc": "Legendary reach"},
+}
+const SKILLS := {
+	"spin": {"name": "WHIRLWIND", "key": "K", "cd": 4.0, "price": 40, "color": Color("c77dff"), "desc": "K: hit all around you"},
+	"bolt": {"name": "MAGIC BOLT", "key": "L", "cd": 2.5, "price": 50, "color": Color("ff9a3d"), "desc": "L: exploding bolt"},
+	"magnet": {"name": "COIN MAGNET", "price": 30, "color": Color("ffd23f"), "desc": "Grab coins nearby"},
+	"swift": {"name": "SWIFT BOOTS", "price": 35, "color": Color("7dffb0"), "desc": "Move faster"},
+	"vampire": {"name": "LIFESTEAL", "price": 60, "color": Color("ff5a6e"), "desc": "Heal every 8 kills"},
+}
+const ITEMS := {
+	"potion": {"name": "HEALTH POTION", "tex": "flask_red", "price": 15, "desc": "Restore 1 heart"},
+	"elixir": {"name": "HEART ELIXIR", "tex": "flask_big_red", "price": 60, "desc": "+1 max heart"},
+	"ward": {"name": "WARD POTION", "tex": "flask_blue", "price": 20, "desc": "Start next floor shielded"},
+	"lucky": {"name": "LUCKY BREW", "tex": "flask_yellow", "price": 25, "desc": "Double gold next floor"},
+}
 
 var PALETTES := {
 	"fire": {
@@ -265,6 +355,7 @@ func sprite_frames(anims: Dictionary) -> SpriteFrames:
 		for anim in anims:
 			sf.add_animation(anim)
 			sf.set_animation_speed(anim, 12.0 if anim == "run" else 7.0)
+			sf.set_animation_loop(anim, true)
 			for i in 4:
 				sf.add_frame(anim, load("res://anim/%s_f%d.png" % [anims[anim], i]))
 		_frames_cache[key] = sf
@@ -368,6 +459,16 @@ func new_run() -> void:
 	total_score = 0
 	max_hp = START_HP
 	hp = START_HP
+	gold = 0
+	weapon = "sword"
+	owned = ["sword"]
+	skills = []
+	ward = false
+	lucky = false
+
+
+func wpn() -> Dictionary:
+	return WEAPONS[weapon]
 
 
 func record() -> void:
@@ -395,6 +496,8 @@ func _setup_input() -> void:
 	_action("attack", [KEY_J, KEY_X])
 	_action("tether", [KEY_SPACE])
 	_action("pause", [KEY_ESCAPE, KEY_P])
+	_action("skill_spin", [KEY_K, KEY_C])
+	_action("skill_bolt", [KEY_L, KEY_V])
 
 
 func _action(action: String, keys: Array) -> void:
@@ -729,6 +832,12 @@ const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vec
 const MAP_NAMES := ["Open Field", "The Pillars", "Crossroads", "Four Chambers", "The Gauntlet", "Ruins"]
 const POWER_TYPES := ["heart", "shield", "haste", "freeze", "fury"]
 const NO_CELL := Vector2i(-1, -1)
+const MODIFIERS := {
+	"GOLD RUSH": "Every coin is worth double gold",
+	"SWARM": "Monsters pour in faster",
+	"ELITE FLOOR": "Tougher monsters, bigger rewards",
+	"BLESSED": "The old knights left you gifts",
+}
 const HUD_TOP := 72.0
 const HUD_BOTTOM := 40.0
 
@@ -765,6 +874,11 @@ var enemy_speed := 1.0
 var enemy_cap := 4
 var tough_chance := 0.0
 var goblin_chance := 0.0
+var skeleton_chance := 0.0
+var orc_chance := 0.0
+var modifier := ""
+var gold_mult := 1.0
+var gold_got := 0
 var spawn_every := 7.0
 var spawn_timer := 0.0
 var power_timer := 12.0
@@ -813,6 +927,12 @@ func _ready() -> void:
 	add_child(hud)
 
 	_generate()
+	if GameData.ward:
+		GameData.ward = false
+		player.shield = true
+	if GameData.lucky:
+		GameData.lucky = false
+		gold_mult *= 2.0
 	_fit_camera()
 	get_viewport().size_changed.connect(_fit_camera)
 	GameData.music("boss" if is_boss_level() else GameData.biome)
@@ -830,7 +950,7 @@ func _ready() -> void:
 
 
 func is_boss_level() -> bool:
-	return GameData.level == Story.BOSS_LEVEL
+	return GameData.level % Story.BOSS_LEVEL == 0
 
 
 func _begin() -> void:
@@ -840,8 +960,11 @@ func _begin() -> void:
 		shake = 10.0
 		hud.show_banner("LEVEL %d  ·  THE KING'S LAIR" % GameData.level, "Defeat Glob the Slime King!", 2.2)
 	else:
-		hud.show_banner("LEVEL %d  ·  %s" % [GameData.level, map_name],
-			"Collect all %d coins, then reach the portal" % coins_total, 2.2)
+		var sub := "Collect all %d coins, then reach the portal" % coins_total
+		if modifier != "":
+			sub = "%s!  %s" % [modifier, MODIFIERS[modifier]]
+			GameData.sfx("unlock")
+		hud.show_banner("LEVEL %d  ·  %s" % [GameData.level, map_name], sub, 2.4)
 
 
 func _dialogue(lines: Array, then: Callable) -> void:
@@ -987,6 +1110,8 @@ func _generate() -> void:
 	var field := _flood(start, true)
 
 	portal_cell = _pick_cell(field, 14)
+	if portal_cell == NO_CELL:
+		portal_cell = _pick_cell(field, 1)
 	portal = GFX.new()
 	portal.kind = "portal"
 	portal.color = GameData.pal().accent
@@ -1004,22 +1129,40 @@ func _generate() -> void:
 		objects.add_child(coin)
 		coins[c] = coin
 	coins_total = coins.size()
+	portal.slots = coins_total
 
 	enemy_cap = min(3 + lvl, 10)
 	enemy_speed = max(0.7, 1.0 - 0.03 * (lvl - 1))
 	tough_chance = 0.0 if lvl < 3 else min(0.5, 0.15 + 0.05 * (lvl - 3))
 	goblin_chance = 0.0 if lvl < 2 else min(0.45, 0.2 + 0.04 * lvl)
-	spawn_every = max(3.0, 7.5 - 0.5 * lvl)
+	skeleton_chance = 0.0 if lvl < 3 else min(0.35, 0.15 + 0.04 * (lvl - 3))
+	orc_chance = 0.0 if lvl < 5 else min(0.25, 0.1 + 0.03 * (lvl - 5))
+	spawn_every = max(2.5, 7.5 - 0.5 * lvl)
+	if lvl >= 3 and not is_boss_level() and randf() < 0.6:
+		modifier = MODIFIERS.keys()[randi() % MODIFIERS.size()]
+		match modifier:
+			"GOLD RUSH":
+				gold_mult = 2.0
+			"SWARM":
+				enemy_cap += 3
+				spawn_every *= 0.6
+			"ELITE FLOOR":
+				tough_chance += 0.3
+				orc_chance += 0.15
+				gold_mult = 1.5
 	spawn_timer = spawn_every
 	for i in min(1 + lvl, 8):
 		var c := _pick_cell(field, 7)
 		if c != NO_CELL:
 			_spawn_enemy(c, 1.2, "goblin" if (i == 0 and lvl >= 2) else "")
-	if lvl == Story.BOSS_LEVEL:
+	if is_boss_level():
 		boss = _spawn_enemy(_pick_cell(field, 9), 1.5, "king")
 
 	if lvl >= 2:
 		_spawn_powerup(_pick_cell(field, 4))
+	if modifier == "BLESSED":
+		for i in 3:
+			_spawn_powerup(_pick_cell(field, 3))
 	power_timer = randf_range(9.0, 14.0)
 	_refresh_dist()
 
@@ -1105,7 +1248,11 @@ func _fit_camera() -> void:
 
 func _spawn_enemy(c: Vector2i, delay: float, kind: String = ""):
 	if kind == "":
-		if randf() < goblin_chance:
+		if randf() < orc_chance:
+			kind = "orc"
+		elif randf() < skeleton_chance:
+			kind = "skeleton"
+		elif randf() < goblin_chance:
 			kind = "goblin"
 		elif randf() < tough_chance:
 			kind = "big"
@@ -1193,17 +1340,10 @@ func player_arrived() -> void:
 		if player.alive:
 			player.bounce_back()
 		return
-	if coins.has(c):
-		coins[c].collect()
-		GameData.sfx("coin", true)
-		burst(player.position + Vector2(0, -6), Color(1, 0.86, 0.3), 10, {"speed": 110.0, "size": 2.5, "life": 0.5})
-		coins.erase(c)
-		coins_got += 1
-		add_score(10, player.position)
-		if player.add_charge():
-			float_text(player.position + Vector2(0, -14), "BLAST READY!", Color(1, 0.88, 0.35))
-		if coins_got >= coins_total and boss == null:
-			_open_portal("PORTAL OPEN!")
+	_collect_coin(c)
+	if "magnet" in GameData.skills:
+		for d in DIRS:
+			_collect_coin(c + d)
 	if powerups.has(c):
 		_take_powerup(c)
 	if c == portal_cell:
@@ -1213,13 +1353,56 @@ func player_arrived() -> void:
 			float_text(player.position, "Defeat the king first" if boss != null else "Collect all coins first", Color.WHITE)
 
 
+func _collect_coin(c: Vector2i) -> void:
+	if not coins.has(c):
+		return
+	var coin = coins[c]
+	coins.erase(c)
+	if c != player.cell:
+		var tw: Tween = coin.create_tween()
+		tw.tween_property(coin, "position", player.position, 0.12)
+		tw.tween_callback(coin.collect)
+	else:
+		coin.collect()
+	GameData.sfx("coin", true)
+	burst(player.position + Vector2(0, -6), Color(1, 0.86, 0.3), 10, {"speed": 110.0, "size": 2.5, "life": 0.5})
+	_fx("spark", player.position + Vector2(0, -10), Color(1, 0.9, 0.4), {"r1": 12.0, "life": 0.25})
+	coins_got += 1
+	add_score(10, player.position)
+	add_gold(3, player.position)
+	portal.light_rune()
+	if coins_got < coins_total:
+		GameData.sfx("rune", true)
+		_fx("ring", portal.position, GameData.pal().accent, {"r1": 26.0, "life": 0.4})
+	if player.add_charge():
+		float_text(player.position + Vector2(0, -14), "BLAST READY!", Color(1, 0.88, 0.35))
+	if coins_got >= coins_total and boss == null:
+		_open_portal("PORTAL OPEN!")
+
+
+func add_gold(n: int, at: Vector2) -> void:
+	n = int(round(n * gold_mult))
+	GameData.gold += n
+	gold_got += n
+	float_text(at + Vector2(0, 12), "+%d G" % n, Color(1, 0.78, 0.2))
+
+
 func _open_portal(title: String) -> void:
 	if portal.open:
 		return
 	portal.open = true
 	GameData.sfx("portal")
-	_fx("ring", portal.position, GameData.pal().accent, {"r1": 70.0, "life": 0.6})
-	var swirl := GameData.particles(GameData.pal().accent, 18, false, {"life": 1.0, "speed": 25.0, "gravity": Vector2(0, -50), "radius": 13.0, "size": 2.0})
+	GameData.sfx("warp")
+	shake = max(shake, 5.0)
+	var accent: Color = GameData.pal().accent
+	_fx("ring", portal.position, accent, {"r1": 90.0, "life": 0.7})
+	_fx("flash", portal.position, Color.WHITE, {"r1": 40.0, "life": 0.35})
+	burst(portal.position, accent, 30, {"speed": 220.0, "gravity": Vector2.ZERO, "drag": 200.0, "size": 3.5})
+	var swirl := GameData.particles(accent, 24, false, {"life": 0.9, "speed": 0.0, "gravity": Vector2.ZERO, "radius": 30.0, "size": 2.0})
+	swirl.radial_accel_min = -90.0
+	swirl.radial_accel_max = -60.0
+	swirl.tangential_accel_min = 60.0
+	swirl.tangential_accel_max = 90.0
 	swirl.position = portal.position
 	objects.add_child(swirl)
 	hud.show_banner(title, "Get to the exit", 1.6)
@@ -1254,11 +1437,18 @@ func _take_powerup(c: Vector2i) -> void:
 	float_text(player.position, GameData.POWER_NAMES[type], col)
 
 
-func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> void:
-	GameData.sfx("sword", true)
-	var col: Color = GameData.POWER_COLORS["fury"] if all_round else Color.WHITE
+func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool, col: Color = Color.WHITE) -> void:
+	var w := GameData.wpn()
+	GameData.sfx(w.sound, true)
+	if all_round and col == Color.WHITE:
+		col = GameData.POWER_COLORS["fury"]
 	if all_round or dir.y != 0:
 		_fx("slash", player.position + Vector2(0, -4), col, {"life": 0.16, "dir": Vector2(dir), "full": all_round})
+	if GameData.weapon == "hammer" and not all_round:
+		var at: Vector2 = cell_to_world(player.cell + dir)
+		_fx("shock", at, Color(1, 0.9, 0.7), {"r1": 40.0, "life": 0.4})
+		burst(at + Vector2(0, 10), Color(0.7, 0.6, 0.5), 12, {"speed": 120.0, "size": 3.0})
+		shake = max(shake, 6.0)
 	for e in enemies.duplicate():
 		if e.dead:
 			continue
@@ -1272,6 +1462,61 @@ func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> vo
 				e.hit(dmg, knock)
 				shake = max(shake, 2.0)
 				break
+
+
+func player_spin() -> void:
+	var cells: Array = [player.cell]
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if dx != 0 or dy != 0:
+				cells.append(player.cell + Vector2i(dx, dy))
+	var col: Color = GameData.SKILLS.spin.color
+	GameData.sfx("spin")
+	_fx("ring", player.position, col, {"r1": 50.0, "life": 0.35})
+	burst(player.position, col, 18, {"speed": 160.0, "gravity": Vector2.ZERO, "drag": 200.0})
+	player_attack(cells, GameData.wpn().dmg + 1, Vector2i.ZERO, true, col)
+
+
+func cast_bolt(d: Vector2i) -> void:
+	GameData.sfx("bolt")
+	var c: Vector2i = player.cell
+	for i in 12:
+		var n := c + d
+		if is_wall(n):
+			break
+		c = n
+		if enemy_at(c) != null:
+			break
+	var col := Color("ff9a3d") if GameData.biome == "fire" else Color("7fe0ff")
+	var b = GFX.new()
+	b.kind = "bolt"
+	b.color = col
+	b.dir = Vector2(d)
+	b.position = player.position + Vector2(0, -6)
+	fx_layer.add_child(b)
+	var end := cell_to_world(c) + Vector2(0, -6)
+	var tw: Tween = b.create_tween()
+	tw.tween_property(b, "position", end, max(0.05, b.position.distance_to(end) / 560.0))
+	tw.tween_callback(func():
+		b.queue_free()
+		_bolt_explode(c, col))
+
+
+func _bolt_explode(c: Vector2i, col: Color) -> void:
+	var pos := cell_to_world(c)
+	GameData.sfx("bolt_hit", true)
+	_fx("explosion", pos, col, {"r1": 30.0, "r0": randf() * TAU, "life": 0.45})
+	burst(pos, col, 20, {"speed": 200.0, "gravity": Vector2.ZERO, "drag": 250.0, "size": 3.5})
+	shake = max(shake, 5.0)
+	for e in enemies.duplicate():
+		if e.dead:
+			continue
+		var dv: Vector2i = e.cell - c
+		if abs(dv.x) <= 1 and abs(dv.y) <= 1:
+			var knock := Vector2i.ZERO
+			if dv != Vector2i.ZERO:
+				knock = Vector2i(signi(dv.x), 0) if abs(dv.x) >= abs(dv.y) else Vector2i(0, signi(dv.y))
+			e.hit(2, knock)
 
 
 func tether_strike(from_pos: Vector2, to_pos: Vector2, from_cell: Vector2i, to_cell: Vector2i, overcharged: bool) -> void:
@@ -1306,7 +1551,12 @@ func enemy_killed(e, by_hazard: bool) -> void:
 	var goo: Color = p.goblin_goo if e.kind == "goblin" else p.goo
 	if e.kind == "king":
 		goo = Color(1, 0.85, 0.3)
-	GameData.sfx({"goblin": "goblin", "king": "explosion"}.get(e.kind, "slime"), true)
+	GameData.sfx({"goblin": "goblin", "king": "explosion", "skeleton": "bones", "orc": "orc"}.get(e.kind, "slime"), true)
+	if e.kind == "skeleton":
+		goo = Color(0.9, 0.88, 0.8)
+	elif e.kind == "orc":
+		goo = Color(0.45, 0.7, 0.3)
+	_fx("explosion", e.position, goo, {"r1": 40.0 if e.kind == "king" else 18.0, "r0": randf() * TAU, "life": 0.35})
 	burst(e.position, goo, 40 if e.kind == "king" else 14, {"speed": 320.0 if e.kind == "king" else 150.0, "size": 4.0})
 	_fx("splat", e.position + Vector2(0, 8), goo, {"r1": 22.0 if e.kind == "king" else 9.0, "r0": randf() * TAU, "life": 5.0}, true)
 	GameData.hitstop(0.25 if e.kind == "king" else 0.04)
@@ -1317,6 +1567,12 @@ func enemy_killed(e, by_hazard: bool) -> void:
 		for i in 12:
 			burst(e.position + Vector2(randf_range(-30, 30), randf_range(-30, 10)), Color(1, 0.85, 0.3), 6, {"speed": 200.0})
 		_open_portal("GLOB IS DEFEATED!")
+	add_gold({"slime": 1, "big": 2, "goblin": 2, "skeleton": 2, "orc": 4, "king": 30}.get(e.kind, 1), e.position)
+	if "vampire" in GameData.skills and kills % 8 == 0 and GameData.hp < GameData.max_hp:
+		GameData.hp += 1
+		GameData.sfx("heal")
+		_fx("ring", player.position, Color("ff5a6e"), {"r1": 34.0, "life": 0.4})
+		float_text(player.position, "LIFESTEAL +1", Color("ff5a6e"))
 	var pts := 50 if by_hazard else 25
 	if e.kind != "slime":
 		pts += 25
@@ -1352,14 +1608,21 @@ func _level_clear() -> void:
 	var lvl: int = GameData.level
 	var bonus: int = 100 * lvl + max(0, 60 - int(level_time)) * 2
 	GameData.total_score += bonus
+	var gold_bonus: int = 5 + 2 * lvl
+	GameData.gold += gold_bonus
+	gold_got += gold_bonus
 	GameData.record()
 	GameData.music("")
 	GameData.sfx("victory")
 	_fx("ring", player.position, GameData.pal().accent, {"r1": 90.0, "life": 0.6})
 	burst(portal.position, GameData.pal().accent, 30, {"speed": 180.0, "gravity": Vector2(0, -80)})
 	player.enter_portal(portal.position)
-	var body := "Coins  %d / %d\nEnemies defeated  %d\nTime  %d s\nClear bonus  +%d\n\nScore  %d" % [
-		coins_got, coins_total, kills, int(level_time), bonus, GameData.total_score]
+	get_tree().create_timer(0.45).timeout.connect(func():
+		GameData.sfx("warp")
+		_fx("flash", portal.position, Color.WHITE, {"r1": 70.0, "life": 0.5})
+		burst(portal.position, Color.WHITE, 24, {"speed": 260.0, "gravity": Vector2.ZERO, "drag": 300.0}))
+	var body := "Coins  %d / %d\nEnemies defeated  %d\nTime  %d s\nClear bonus  +%d\nGold earned  +%d\n\nScore  %d" % [
+		coins_got, coins_total, kills, int(level_time), bonus, gold_got, GameData.total_score]
 	if lvl == Story.BOSS_LEVEL and not GameData.story_seen.has("ending"):
 		GameData.story_seen["ending"] = true
 		await get_tree().create_timer(1.2).timeout
@@ -1370,7 +1633,7 @@ func _level_clear() -> void:
 				[["Endless Mode", _next_level], ["Main Menu", _to_menu]]))
 		return
 	await get_tree().create_timer(0.6).timeout
-	hud.show_overlay("LEVEL %d CLEAR!" % lvl, body, [["Next Level", _next_level], ["Main Menu", _to_menu]])
+	hud.show_overlay("LEVEL %d CLEAR!" % lvl, body, [["Visit the Shop", _next_level], ["Main Menu", _to_menu]])
 
 
 func game_over() -> void:
@@ -1399,7 +1662,7 @@ func toggle_pause() -> void:
 func _next_level() -> void:
 	GameData.level += 1
 	GameData.hp = min(GameData.max_hp, GameData.hp + 1)
-	GameData.go()
+	GameData.go("res://shop.tscn")
 
 
 func _restart_run() -> void:
@@ -1479,6 +1742,7 @@ const LINES := {
 	3: [
 		["hero", "These slimes keep getting bigger. Glob must be feeding them the gold."],
 		["narrator", "Big slimes take two hits. Knock them into the pits for extra points."],
+		["hero", "And skeletons. Fast ones. Good thing the wizard sells sharper swords."],
 	],
 	4: [
 		["hero", "Four floors down. The air is getting {air}."],
@@ -1488,6 +1752,7 @@ const LINES := {
 	5: [
 		["narrator", "Halfway there. The power-ups of the old knights still glow in the dark."],
 		["hero", "Shield, haste, freeze, fury. Thanks, old friends."],
+		["narrator", "Orc warriors guard the lower halls. They are slow, but it takes four hits to bring one down."],
 	],
 	6: [
 		["goblin", "Glob is getting hungry! He says you will be dessert!"],
@@ -1777,6 +2042,9 @@ var attack_cd := 0.0
 var shield := false
 var haste := 0.0
 var fury := 0.0
+var spin_cd := 0.0
+var bolt_cd := 0.0
+var blade := 19.0
 
 var active_anchor: Node2D = null
 var anchor_cell := Vector2i.ZERO
@@ -1824,9 +2092,11 @@ func _ready() -> void:
 	trail.draw.connect(_draw_trail)
 	sprite.add_child(trail)
 	sword = Sprite2D.new()
-	sword.texture = load("res://anim/weapon_regular_sword.png")
+	sword.texture = load("res://anim/%s.png" % GameData.wpn().tex)
 	sword.centered = false
-	sword.offset = Vector2(-5, -18)
+	var ws: Vector2 = sword.texture.get_size()
+	sword.offset = Vector2(-floor(ws.x / 2.0), -(ws.y - 3.0))
+	blade = ws.y - 2.0
 	sword.position = HAND
 	sword.rotation = REST_ANGLE
 	sprite.add_child(sword)
@@ -1857,6 +2127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("attack"):
 		attack()
+	elif event.is_action_pressed("skill_spin"):
+		spin()
+	elif event.is_action_pressed("skill_bolt"):
+		bolt()
 	elif event.is_action_pressed("tether"):
 		pending_tether = true
 	else:
@@ -1870,6 +2144,8 @@ func _physics_process(delta: float) -> void:
 	attack_cd = max(0.0, attack_cd - delta)
 	haste = max(0.0, haste - delta)
 	fury = max(0.0, fury - delta)
+	spin_cd = max(0.0, spin_cd - delta)
+	bolt_cd = max(0.0, bolt_cd - delta)
 	t += delta
 	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
 	sprite.scale = sprite_scale * Vector2(flip * (1.0 + breath), 1.0 - breath)
@@ -1919,6 +2195,8 @@ func try_move(d: Vector2i) -> void:
 	cell = target
 	game.player_cell_changed()
 	var dur := 0.075 if haste > 0.0 else 0.115
+	if "swift" in GameData.skills:
+		dur *= 0.8
 	scale = Vector2(0.85, 1.15)
 	game.burst(position + Vector2(0, 12), Color(0.85, 0.8, 0.75, 0.7), 4, {"speed": 40.0, "gravity": Vector2(0, -20), "life": 0.35, "size": 2.5, "dir": -Vector2(d), "spread": 60.0})
 	var tw := create_tween().set_parallel(true)
@@ -1947,7 +2225,8 @@ func bounce_back() -> void:
 func attack() -> void:
 	if attack_cd > 0.0:
 		return
-	attack_cd = 0.3
+	var w := GameData.wpn()
+	attack_cd = w.cd
 	var all_round := fury > 0.0
 	var cells: Array = [cell]
 	if all_round:
@@ -1957,15 +2236,42 @@ func attack() -> void:
 					cells.append(cell + Vector2i(dx, dy))
 	else:
 		var side := Vector2i(facing.y, facing.x)
-		cells.append(cell + facing)
-		cells.append(cell + facing + side)
-		cells.append(cell + facing - side)
-	game.player_attack(cells, 2 if all_round else 1, Vector2i.ZERO if all_round else facing, all_round)
+		for r in range(1, w.reach + 1):
+			if r > 1 and game.is_wall(cell + facing * (r - 1)):
+				break
+			cells.append(cell + facing * r)
+			if w.wide:
+				cells.append(cell + facing * r + side)
+				cells.append(cell + facing * r - side)
+	game.player_attack(cells, max(w.dmg, 2) if all_round else w.dmg, Vector2i.ZERO if all_round else facing, all_round)
 	var tw := sprite.create_tween()
 	swing_t = SWING_TIME
 	tw.tween_property(sprite, "position", sprite_home - Vector2(facing) * 2.0, 0.09).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "position", sprite_home + Vector2(facing) * 5.0, 0.07).set_ease(Tween.EASE_IN)
 	tw.tween_property(sprite, "position", sprite_home, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func spin() -> void:
+	if not "spin" in GameData.skills or spin_cd > 0.0:
+		return
+	spin_cd = GameData.SKILLS.spin.cd
+	attack_cd = 0.25
+	swing_t = SWING_TIME
+	game.player_spin()
+	sprite.rotation = 0.0
+	sprite.create_tween().tween_property(sprite, "rotation", TAU * flip, 0.3).set_ease(Tween.EASE_OUT)
+	for i in 3:
+		get_tree().create_timer(i * 0.06).timeout.connect(_ghost)
+
+
+func bolt() -> void:
+	if not "bolt" in GameData.skills or bolt_cd > 0.0:
+		return
+	bolt_cd = GameData.SKILLS.bolt.cd
+	game.cast_bolt(facing)
+	var tw := sprite.create_tween()
+	tw.tween_property(sprite, "position", sprite_home - Vector2(facing) * 4.0, 0.06)
+	tw.tween_property(sprite, "position", sprite_home, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func tether() -> void:
@@ -2110,11 +2416,11 @@ func _draw_trail() -> void:
 	var c := Color(1.0, 0.95, 0.82)
 	for i in steps + 1:
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 19.0)
+		pts.append(sword.position + Vector2.from_angle(a) * blade)
 		cols.append(Color(c, trail_alpha * (1.0 - float(i) / steps)))
 	for i in range(steps, -1, -1):
 		var a := lerpf(a0, a1, float(i) / steps)
-		pts.append(sword.position + Vector2.from_angle(a) * 7.0)
+		pts.append(sword.position + Vector2.from_angle(a) * blade * 0.35)
 		cols.append(Color(c, 0.0))
 	trail.draw_polygon(pts, cols)
 ```
@@ -2149,6 +2455,7 @@ var dead := false
 var sprite: AnimatedSprite2D
 var sprite_home := Vector2.ZERO
 var move_tw: Tween
+var run_t := 0.0
 
 
 func setup(g, at: Vector2i, enemy_kind: String, delay: float) -> void:
@@ -2180,6 +2487,14 @@ func _ready() -> void:
 			hp = 2
 			size = 3.0
 			anims = {"idle": "goblin_idle_anim", "run": "goblin_run_anim"}
+		"skeleton":
+			hp = 2
+			size = 2.5
+			anims = {"idle": "skelet_idle_anim", "run": "skelet_run_anim"}
+		"orc":
+			hp = 4
+			size = 2.5
+			anims = {"idle": "orc_warrior_idle_anim", "run": "orc_warrior_run_anim"}
 		"big":
 			hp = 2
 			size = 2.5
@@ -2206,6 +2521,8 @@ func _ready() -> void:
 	add_child(sprite)
 	sprite.play("idle")
 	sprite.frame = randi() % 4
+	if GameData.level > 8:
+		hp += (GameData.level - 6) / 3 * (3 if kind == "king" else 1)
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	max_hp = hp
@@ -2242,7 +2559,7 @@ func _physics_process(delta: float) -> void:
 
 	if not frozen:
 		t += delta * (3.0 if kind == "king" else 6.0)
-		var amp: float = 0.03 if kind == "goblin" else 0.07
+		var amp: float = 0.03 if kind in ["goblin", "skeleton", "orc"] else 0.07
 		sprite.scale = sprite_scale * Vector2(1.0 + sin(t) * amp, 1.0 - sin(t) * amp)
 	if not game.playing:
 		return
@@ -2263,10 +2580,12 @@ func _physics_process(delta: float) -> void:
 			create_tween().tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			game.king_summon(cell)
 
+	if sprite.sprite_frames.has_animation("run"):
+		run_t = max(0.0, run_t - delta)
+		var moving: bool = windup > 0.0 or run_t > 0.0
+		sprite.play("run" if moving else "idle")
 	if kind == "goblin":
 		sprite.flip_h = game.player.position.x < position.x
-		var moving: bool = windup > 0.0 or charge_cd > 2.4
-		sprite.play("run" if moving else "idle")
 		charge_cd = max(0.0, charge_cd - delta)
 		if windup > 0.0:
 			windup -= delta
@@ -2279,6 +2598,8 @@ func _physics_process(delta: float) -> void:
 			windup = 0.45
 			charge_cd = 3.0
 			return
+	elif kind in ["skeleton", "orc"]:
+		sprite.flip_h = game.player.position.x < position.x
 	else:
 		sprite.flip_h = game.player.position.x > position.x
 
@@ -2288,6 +2609,10 @@ func _physics_process(delta: float) -> void:
 		var wait := 0.36 if near else 0.55
 		if kind == "king":
 			wait *= 1.8
+		elif kind == "skeleton":
+			wait *= 0.8
+		elif kind == "orc":
+			wait *= 1.5
 		elif kind != "slime":
 			wait *= 1.25
 		step_cd = wait * game.enemy_speed
@@ -2356,6 +2681,7 @@ func _charge() -> void:
 
 func _go(target: Vector2i, dur: float) -> void:
 	cell = target
+	run_t = 0.4
 	if move_tw:
 		move_tw.kill()
 	move_tw = create_tween().set_parallel(true)
@@ -2380,6 +2706,7 @@ func hit(dmg: int, knock: Vector2i) -> void:
 	flash = 0.1
 	_cancel_windup()
 	GameData.sfx("enemy_hit", true)
+	game._fx("spark", position + Vector2(randf_range(-6, 6), -10), Color(1, 0.95, 0.75), {"r1": 14.0, "r0": randf() * TAU, "life": 0.18})
 	game.burst(position + Vector2(0, -6), Color.WHITE, 6, {"speed": 120.0, "size": 2.0, "life": 0.3})
 	if kind == "king":
 		knock = Vector2i.ZERO
@@ -2531,7 +2858,7 @@ func _on_area_entered(_area: Area2D) -> void:
 ```gdscript
 extends Node2D
 
-const ONE_SHOT := ["ring", "burst", "slash", "splat"]
+const ONE_SHOT := ["ring", "burst", "slash", "splat", "explosion", "spark", "shock", "flash"]
 
 var kind := "ring"
 var color := Color.WHITE
@@ -2543,10 +2870,16 @@ var open := false
 var dir := Vector2.RIGHT
 var full := false
 var t := 0.0
+var slots := 0
+var lit := 0
+var open_t := 0.0
+var lit_t := {}
 
 
 func _process(delta: float) -> void:
 	t += delta
+	if open:
+		open_t = min(1.0, open_t + delta * 1.4)
 	if kind in ONE_SHOT and t >= life:
 		queue_free()
 		return
@@ -2578,17 +2911,36 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0)]), color)
 			draw_colored_polygon(PackedVector2Array([Vector2(0, -3), Vector2(3, 0), Vector2(0, 3), Vector2(-3, 0)]), Color.WHITE)
 		"portal":
-			if open:
-				draw_circle(Vector2.ZERO, 15.0 + 2.0 * sin(t * 4.0), Color(color, 0.28))
-				draw_circle(Vector2.ZERO, 12.0, Color(0.02, 0.02, 0.05, 0.9))
-				for i in 3:
-					var a0: float = t * 3.0 + i * 2.1
-					draw_arc(Vector2.ZERO, 4.0 + i * 3.5, a0, a0 + 4.2, 20, Color.WHITE.lerp(color, i / 2.0), 2.0, true)
-			else:
-				draw_circle(Vector2.ZERO, 12.0, Color(0.05, 0.05, 0.08, 0.85))
-				draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 32, Color(0.55, 0.55, 0.62, 0.9), 2.0, true)
-				draw_line(Vector2(-5, -5), Vector2(5, 5), Color(0.55, 0.55, 0.62, 0.9), 2.0)
-				draw_line(Vector2(-5, 5), Vector2(5, -5), Color(0.55, 0.55, 0.62, 0.9), 2.0)
+			_portal()
+		"explosion":
+			for i in 7:
+				var a := r0 + i * TAU / 7.0
+				var v := Vector2.from_angle(a) * r1 * ease(k, 0.4) * (0.7 + 0.3 * (i % 2))
+				var pr: float = r1 * 0.45 * (1.0 - k)
+				draw_circle(v + Vector2(0, -k * 10.0), pr * 1.3, Color(0.25, 0.22, 0.22, 0.5 * (1.0 - k)))
+				draw_circle(v, pr, color.lerp(Color(1, 0.95, 0.6), 1.0 - k))
+			draw_circle(Vector2.ZERO, r1 * 0.55 * (1.0 - k * k), Color(1, 1, 0.85, 1.0 - k))
+			draw_arc(Vector2.ZERO, r1 * (0.6 + k), 0.0, TAU, 40, Color(color, 1.0 - k), 3.0 * (1.0 - k) + 1.0, true)
+		"spark":
+			var sz: float = r1 * sin(k * PI)
+			draw_set_transform(Vector2.ZERO, r0 + k * 1.5, Vector2.ONE)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -sz), Vector2(sz * 0.22, -sz * 0.22), Vector2(sz, 0), Vector2(sz * 0.22, sz * 0.22), Vector2(0, sz), Vector2(-sz * 0.22, sz * 0.22), Vector2(-sz, 0), Vector2(-sz * 0.22, -sz * 0.22)]), Color(color, 1.0 - k * 0.5))
+			draw_circle(Vector2.ZERO, sz * 0.25, Color.WHITE)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"shock":
+			draw_set_transform(Vector2(0, 10), 0.0, Vector2(1.0, 0.45))
+			for i in 2:
+				var kk: float = clamp(k * 1.3 - i * 0.3, 0.0, 1.0)
+				draw_arc(Vector2.ZERO, r1 * ease(kk, 0.4), 0.0, TAU, 40, Color(color, 1.0 - kk), 6.0 * (1.0 - kk) + 1.0, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"flash":
+			draw_circle(Vector2.ZERO, r1, Color(color, 0.8 * (1.0 - k)))
+		"bolt":
+			var back := -dir.normalized()
+			for i in 6:
+				draw_circle(back * i * 4.0, 6.0 - i, Color(color, 0.8 - i * 0.12))
+			draw_circle(Vector2.ZERO, 7.0 + sin(t * 30.0), Color(color, 0.5))
+			draw_circle(Vector2.ZERO, 4.0, Color(1, 1, 0.9))
 		"powerup":
 			var o := Vector2(0.0, sin(t * 3.0) * 2.0)
 			draw_circle(o, 12.0, color.darkened(0.7))
@@ -2637,6 +2989,51 @@ func _glyph() -> void:
 			for i in 8:
 				pts.append(Vector2.from_angle(i * TAU / 8.0 - PI / 2.0) * (9.0 if i % 2 == 0 else 3.5))
 			draw_colored_polygon(pts, color)
+
+
+func _portal() -> void:
+	var stone := Color(0.55, 0.55, 0.62)
+	var glow: float = ease(open_t, 0.4)
+	if open_t > 0.0:
+		var beam_h: float = 70.0 * glow * (1.0 - 0.35 * open_t) + 6.0 * sin(t * 5.0)
+		draw_rect(Rect2(-10, -beam_h, 20, beam_h), Color(color, 0.12 * glow))
+		draw_rect(Rect2(-4, -beam_h, 8, beam_h), Color(color, 0.18 * glow))
+		draw_circle(Vector2.ZERO, (17.0 + 2.0 * sin(t * 4.0)) * glow, Color(color, 0.3))
+		draw_circle(Vector2.ZERO, 13.0 * glow, Color(0.02, 0.01, 0.06, 0.95))
+		for arm in 4:
+			var pts := PackedVector2Array()
+			for j in 12:
+				var f := j / 11.0
+				var a: float = t * 4.0 + arm * TAU / 4.0 + f * 3.2
+				pts.append(Vector2.from_angle(a) * (2.0 + f * 11.0) * glow)
+			draw_polyline(pts, Color.WHITE.lerp(color, 0.4 + 0.15 * arm), 1.6, true)
+		for i in 6:
+			var a2: float = -t * 2.0 + i * TAU / 6.0
+			var rr: float = 15.0 + 2.0 * sin(t * 6.0 + i)
+			draw_circle(Vector2.from_angle(a2) * rr * glow, 1.6, Color(1, 1, 1, 0.9))
+		if open_t < 1.0:
+			draw_arc(Vector2.ZERO, 14.0 + 50.0 * open_t, 0.0, TAU, 40, Color(color, 1.0 - open_t), 4.0, true)
+	else:
+		draw_circle(Vector2.ZERO, 12.0, Color(0.05, 0.05, 0.08, 0.85))
+		draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 32, Color(stone, 0.9), 2.0, true)
+		draw_circle(Vector2.ZERO, 4.0 + 2.0 * float(lit) / max(slots, 1), Color(color, 0.25 + 0.5 * float(lit) / max(slots, 1)))
+	for i in slots:
+		var a3: float = -PI / 2.0 + i * TAU / max(slots, 1) + (t * 0.8 if open_t > 0.0 else 0.0)
+		var p := Vector2.from_angle(a3) * 16.0
+		var on: bool = i < lit or open_t > 0.0
+		if on:
+			var since: float = t - float(lit_t.get(i, -9.0))
+			var pop: float = 1.0 + 1.5 * max(0.0, 1.0 - since * 4.0)
+			draw_circle(p, 3.2 * pop, Color(color, 0.35))
+			draw_circle(p, 1.8 * pop, Color(1, 1, 0.9))
+		else:
+			draw_circle(p, 1.8, Color(stone, 0.6))
+
+
+func light_rune() -> void:
+	if lit < slots:
+		lit_t[lit] = t
+		lit += 1
 ```
 
 </details>
@@ -2653,6 +3050,8 @@ var pips: Control
 var level_label: Label
 var obj_label: Label
 var score_label: Label
+var gold_label: Label
+var skill_label: Label
 var chips := {}
 var banner: PanelContainer
 var banner_title: Label
@@ -2740,6 +3139,8 @@ func _build_bar() -> void:
 
 	score_label = _label("", 16)
 	row.add_child(score_label)
+	gold_label = _label("", 16, Color(1, 0.8, 0.25))
+	row.add_child(gold_label)
 
 	var chip_row := HBoxContainer.new()
 	chip_row.alignment = BoxContainer.ALIGNMENT_END
@@ -2759,6 +3160,11 @@ func _build_bar() -> void:
 
 func _build_hint() -> void:
 	hint = _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
+	skill_label = _label("", 16)
+	root.add_child(skill_label)
+	skill_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	skill_label.offset_top = -64
+	skill_label.offset_bottom = -40
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 8)
@@ -2892,6 +3298,15 @@ func refresh() -> void:
 		boss_bar.queue_redraw()
 	level_label.text = "LEVEL %d  ·  %s" % [GameData.level, game.map_name]
 	score_label.text = "SCORE  %05d" % GameData.total_score
+	gold_label.text = "GOLD  %d" % GameData.gold
+	var parts: Array = []
+	for id in ["spin", "bolt"]:
+		if id in GameData.skills:
+			var s: Dictionary = GameData.SKILLS[id]
+			var cd: float = pl.spin_cd if id == "spin" else pl.bolt_cd
+			parts.append("[%s] %s %s" % [s.key, s.name, "READY" if cd <= 0.0 else "%.1f" % cd])
+	skill_label.text = "   ".join(parts)
+	skill_label.visible = not parts.is_empty()
 	if game.boss != null:
 		obj_label.text = "DEFEAT THE KING"
 	elif game.portal.open:
@@ -3031,12 +3446,12 @@ func _ready() -> void:
 		"MOVE: WASD / ARROWS   SLASH: J OR X   TETHER: SPACE\n"
 		+ "Grab every coin to open the portal, then step in.\n"
 		+ "Space drops an anchor. Press again to zip back.\n"
-		+ "3 coins charge a blast. Knock enemies into pits!", 16))
+		+ "Earn gold, then buy weapons and skills in the shop!", 16))
 
 	select_biome(GameData.biome)
 	play.grab_focus()
 	GameData.music("menu")
-	var ver := _label("VERSION 4  ·  NEW ANIMATION", 16, 0.5)
+	var ver := _label("VERSION 5  ·  SHOP + SKILLS", 16, 0.5)
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	col.modulate.a = 0.0
@@ -3144,6 +3559,337 @@ func select_biome(b: String) -> void:
 
 func _on_play_pressed() -> void:
 	GameData.new_run()
+	GameData.go("res://main.tscn")
+```
+
+</details>
+
+<details><summary><code>shop.gd</code></summary>
+
+```gdscript
+extends Control
+
+const GREETINGS := [
+	"Welcome, knight! Gold for steel, steel for slime.",
+	"Ah, a customer! Everything is for sale. Even the dust.",
+	"Glob's gold spends just as well down here. Heh heh.",
+	"Deeper floors bite harder. Better buy something sharp.",
+]
+
+var tab := "weapons"
+var grid: GridContainer
+var gold_label: Label
+var hp_label: Label
+var speech: Label
+var wizard: AnimatedSprite2D
+var wizard_box: Control
+var tabs := {}
+var fx: Node2D
+var t := 0.0
+
+
+func _ready() -> void:
+	get_tree().paused = false
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var p := GameData.pal()
+	theme = GameData.make_theme()
+	var bg := ColorRect.new()
+	bg.color = p.bg
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var wall := Control.new()
+	wall.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wall.draw.connect(func(): GameData.draw_bricks(wall, Rect2(Vector2.ZERO, wall.size)))
+	add_child(wall)
+	var motes := GameData.particles(p.accent, 30, false, {"life": 5.0, "speed": 30.0, "spread": 40.0, "gravity": Vector2(0, -8), "box": Vector2(600, 4), "size": 2.0})
+	motes.position = Vector2(576, 660)
+	add_child(motes)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	margin.add_child(col)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 24)
+	col.add_child(top)
+	var title := _label("THE WANDERING WIZARD", 32, p.accent)
+	top.add_child(title)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	hp_label = _label("", 16, Color("ff5a6e"))
+	top.add_child(hp_label)
+	gold_label = _label("", 24, Color(1, 0.8, 0.25))
+	top.add_child(gold_label)
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 24)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(body)
+
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(250, 0)
+	left.add_theme_constant_override("separation", 12)
+	body.add_child(left)
+	var bubble := PanelContainer.new()
+	bubble.add_theme_stylebox_override("panel", GameData.stone_box("panel", 12))
+	left.add_child(bubble)
+	speech = _label("", 16)
+	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech.custom_minimum_size = Vector2(220, 90)
+	bubble.add_child(speech)
+	wizard_box = Control.new()
+	wizard_box.custom_minimum_size = Vector2(250, 220)
+	left.add_child(wizard_box)
+	wizard = AnimatedSprite2D.new()
+	wizard.sprite_frames = GameData.sprite_frames({"idle": "wizzard_m_idle_anim"})
+	wizard.scale = Vector2(6, 6)
+	wizard.position = Vector2(125, 110)
+	wizard.play("idle")
+	wizard_box.add_child(wizard)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 12)
+	body.add_child(right)
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 10)
+	right.add_child(tab_row)
+	var group := ButtonGroup.new()
+	for key in ["weapons", "skills", "potions"]:
+		var b := Button.new()
+		b.text = key.to_upper()
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(150, 40)
+		b.pressed.connect(_show_tab.bind(key))
+		tab_row.add_child(b)
+		tabs[key] = b
+	grid = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	right.add_child(grid)
+
+	var go := Button.new()
+	go.text = "ENTER LEVEL %d" % GameData.level
+	go.custom_minimum_size = Vector2(320, 54)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.add_theme_font_size_override("font_size", 24)
+	go.pressed.connect(_leave)
+	col.add_child(go)
+
+	fx = Node2D.new()
+	add_child(fx)
+	GameData.music("menu")
+	_say(GREETINGS[randi() % GREETINGS.size()])
+	tabs["weapons"].button_pressed = true
+	_show_tab("weapons")
+	go.grab_focus()
+
+
+func _process(delta: float) -> void:
+	t += delta
+	wizard.position.y = 110.0 + sin(t * 2.0) * 4.0
+
+
+func _label(text: String, size: int, color = null) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	if color != null:
+		l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _say(text: String) -> void:
+	speech.text = text
+	speech.visible_ratio = 0.0
+	create_tween().tween_property(speech, "visible_ratio", 1.0, text.length() / 45.0)
+	wizard.scale = Vector2(6.6, 5.4)
+	create_tween().tween_property(wizard, "scale", Vector2(6, 6), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _refresh_top() -> void:
+	gold_label.text = "GOLD  %d" % GameData.gold
+	hp_label.text = "HP  %d / %d" % [GameData.hp, GameData.max_hp]
+
+
+func _show_tab(key: String) -> void:
+	tab = key
+	_refresh_top()
+	for c in grid.get_children():
+		c.queue_free()
+	match key:
+		"weapons":
+			for id in GameData.WEAPONS:
+				var w: Dictionary = GameData.WEAPONS[id]
+				var state := "%d G" % w.price
+				if GameData.weapon == id:
+					state = "EQUIPPED"
+				elif id in GameData.owned:
+					state = "EQUIP"
+				var stats := "DMG %d  %s" % [w.dmg, "FAST" if w.cd < 0.25 else ("SLOW" if w.cd > 0.4 else "")]
+				grid.add_child(_card(_tex(w.tex), w.name, w.desc + "\n" + stats, state, GameData.weapon == id, _buy_weapon.bind(id)))
+		"skills":
+			for id in GameData.SKILLS:
+				var s: Dictionary = GameData.SKILLS[id]
+				var owned: bool = id in GameData.skills
+				grid.add_child(_card(null, s.name, s.desc, "LEARNED" if owned else "%d G" % s.price, owned, _buy_skill.bind(id), s.color))
+		"potions":
+			for id in GameData.ITEMS:
+				var it: Dictionary = GameData.ITEMS[id]
+				var done: bool = (id == "ward" and GameData.ward) or (id == "lucky" and GameData.lucky) or (id == "elixir" and GameData.max_hp >= GameData.HP_CAP)
+				grid.add_child(_card(_tex(it.tex), it.name, it.desc, "READY" if done else "%d G" % it.price, done, _buy_item.bind(id)))
+
+
+func _tex(file: String) -> Texture2D:
+	return load("res://anim/%s.png" % file)
+
+
+func _card(tex: Texture2D, title_text: String, desc: String, state: String, done: bool, action: Callable, icon_color = null) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(250, 150)
+	b.pressed.connect(func(): action.call(b))
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	var icon := Control.new()
+	icon.custom_minimum_size = Vector2(0, 52)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.draw.connect(func():
+		var c := Vector2(icon.size.x / 2.0, 26)
+		if tex != null:
+			var s: Vector2 = tex.get_size()
+			var k: float = floor(min(48.0 / s.y, 60.0 / s.x))
+			icon.draw_set_transform(c, 0.6 if s.y > s.x * 2.0 else 0.0, Vector2(k, k))
+			icon.draw_texture(tex, -s / 2.0)
+			icon.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			icon.draw_circle(c, 22.0, Color(icon_color, 0.25))
+			icon.draw_arc(c, 22.0, 0.0, TAU, 32, icon_color, 2.5, true)
+			icon.draw_string(GameData.pixel_font(), c + Vector2(-30, 8), title_text.substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, 60, 24, icon_color))
+	box.add_child(icon)
+	var n := _label(title_text, 16, GameData.pal().accent)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(n)
+	var d := _label(desc, 16, Color(1, 1, 1, 0.75))
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	d.add_theme_font_size_override("font_size", 8)
+	box.add_child(d)
+	var st := _label(state, 16, Color(0.6, 1, 0.6) if done else Color(1, 0.8, 0.25))
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(st)
+	return b
+
+
+func _pay(price: int, b: Button) -> bool:
+	if GameData.gold < price:
+		GameData.sfx("error")
+		_say("Not enough gold, friend. Come back richer!")
+		var x := b.position.x
+		var tw := b.create_tween()
+		for i in 4:
+			tw.tween_property(b, "position:x", x + (6.0 if i % 2 == 0 else -6.0), 0.04)
+		tw.tween_property(b, "position:x", x, 0.04)
+		return false
+	GameData.gold -= price
+	GameData.sfx("buy")
+	_celebrate(b)
+	return true
+
+
+func _celebrate(b: Button) -> void:
+	var center := b.global_position + b.size / 2.0
+	var p := GameData.particles(Color(1, 0.85, 0.3), 30, true, {"speed": 260.0, "gravity": Vector2(0, 400), "size": 4.0, "life": 0.8})
+	p.position = center
+	fx.add_child(p)
+	var ring := GameData.particles(GameData.pal().accent, 20, true, {"speed": 180.0, "gravity": Vector2.ZERO, "drag": 200.0, "size": 3.0})
+	ring.position = center
+	fx.add_child(ring)
+	gold_label.pivot_offset = gold_label.size / 2.0
+	gold_label.scale = Vector2(1.4, 1.4)
+	create_tween().tween_property(gold_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _buy_weapon(id: String, b: Button) -> void:
+	var w: Dictionary = GameData.WEAPONS[id]
+	if GameData.weapon == id:
+		_say("You're already holding it. Nice grip.")
+		return
+	if not id in GameData.owned:
+		if not _pay(w.price, b):
+			return
+		GameData.owned.append(id)
+		_say("The %s! A fine choice. Try not to drop it in lava." % w.name.to_lower())
+	else:
+		_say("Swapping blades? Wise.")
+	GameData.weapon = id
+	GameData.sfx("equip")
+	_show_tab(tab)
+
+
+func _buy_skill(id: String, b: Button) -> void:
+	var s: Dictionary = GameData.SKILLS[id]
+	if id in GameData.skills:
+		_say("You already know %s." % s.name.to_lower())
+		return
+	if not _pay(s.price, b):
+		return
+	GameData.skills.append(id)
+	GameData.sfx("unlock")
+	_say("%s learned! %s." % [s.name, s.desc])
+	_show_tab(tab)
+
+
+func _buy_item(id: String, b: Button) -> void:
+	var it: Dictionary = GameData.ITEMS[id]
+	match id:
+		"potion":
+			if GameData.hp >= GameData.max_hp:
+				_say("You're already at full health.")
+				return
+		"elixir":
+			if GameData.max_hp >= GameData.HP_CAP:
+				_say("Your heart can't get any bigger!")
+				return
+		"ward":
+			if GameData.ward:
+				_say("The ward is already on you.")
+				return
+		"lucky":
+			if GameData.lucky:
+				_say("Luck doesn't stack. Sadly.")
+				return
+	if not _pay(it.price, b):
+		return
+	GameData.sfx("potion")
+	match id:
+		"potion":
+			GameData.hp += 1
+		"elixir":
+			GameData.max_hp += 1
+			GameData.hp += 1
+		"ward":
+			GameData.ward = true
+		"lucky":
+			GameData.lucky = true
+	_say("Bottoms up! %s." % it.desc)
+	_show_tab(tab)
+
+
+func _leave() -> void:
+	GameData.sfx("warp")
 	GameData.go("res://main.tscn")
 ```
 

@@ -7,6 +7,12 @@ const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vec
 const MAP_NAMES := ["Open Field", "The Pillars", "Crossroads", "Four Chambers", "The Gauntlet", "Ruins"]
 const POWER_TYPES := ["heart", "shield", "haste", "freeze", "fury"]
 const NO_CELL := Vector2i(-1, -1)
+const MODIFIERS := {
+	"GOLD RUSH": "Every coin is worth double gold",
+	"SWARM": "Monsters pour in faster",
+	"ELITE FLOOR": "Tougher monsters, bigger rewards",
+	"BLESSED": "The old knights left you gifts",
+}
 const HUD_TOP := 72.0
 const HUD_BOTTOM := 40.0
 
@@ -43,6 +49,11 @@ var enemy_speed := 1.0
 var enemy_cap := 4
 var tough_chance := 0.0
 var goblin_chance := 0.0
+var skeleton_chance := 0.0
+var orc_chance := 0.0
+var modifier := ""
+var gold_mult := 1.0
+var gold_got := 0
 var spawn_every := 7.0
 var spawn_timer := 0.0
 var power_timer := 12.0
@@ -91,6 +102,12 @@ func _ready() -> void:
 	add_child(hud)
 
 	_generate()
+	if GameData.ward:
+		GameData.ward = false
+		player.shield = true
+	if GameData.lucky:
+		GameData.lucky = false
+		gold_mult *= 2.0
 	_fit_camera()
 	get_viewport().size_changed.connect(_fit_camera)
 	GameData.music("boss" if is_boss_level() else GameData.biome)
@@ -108,7 +125,7 @@ func _ready() -> void:
 
 
 func is_boss_level() -> bool:
-	return GameData.level == Story.BOSS_LEVEL
+	return GameData.level % Story.BOSS_LEVEL == 0
 
 
 func _begin() -> void:
@@ -118,8 +135,11 @@ func _begin() -> void:
 		shake = 10.0
 		hud.show_banner("LEVEL %d  ·  THE KING'S LAIR" % GameData.level, "Defeat Glob the Slime King!", 2.2)
 	else:
-		hud.show_banner("LEVEL %d  ·  %s" % [GameData.level, map_name],
-			"Collect all %d coins, then reach the portal" % coins_total, 2.2)
+		var sub := "Collect all %d coins, then reach the portal" % coins_total
+		if modifier != "":
+			sub = "%s!  %s" % [modifier, MODIFIERS[modifier]]
+			GameData.sfx("unlock")
+		hud.show_banner("LEVEL %d  ·  %s" % [GameData.level, map_name], sub, 2.4)
 
 
 func _dialogue(lines: Array, then: Callable) -> void:
@@ -265,6 +285,8 @@ func _generate() -> void:
 	var field := _flood(start, true)
 
 	portal_cell = _pick_cell(field, 14)
+	if portal_cell == NO_CELL:
+		portal_cell = _pick_cell(field, 1)
 	portal = GFX.new()
 	portal.kind = "portal"
 	portal.color = GameData.pal().accent
@@ -282,22 +304,40 @@ func _generate() -> void:
 		objects.add_child(coin)
 		coins[c] = coin
 	coins_total = coins.size()
+	portal.slots = coins_total
 
 	enemy_cap = min(3 + lvl, 10)
 	enemy_speed = max(0.7, 1.0 - 0.03 * (lvl - 1))
 	tough_chance = 0.0 if lvl < 3 else min(0.5, 0.15 + 0.05 * (lvl - 3))
 	goblin_chance = 0.0 if lvl < 2 else min(0.45, 0.2 + 0.04 * lvl)
-	spawn_every = max(3.0, 7.5 - 0.5 * lvl)
+	skeleton_chance = 0.0 if lvl < 3 else min(0.35, 0.15 + 0.04 * (lvl - 3))
+	orc_chance = 0.0 if lvl < 5 else min(0.25, 0.1 + 0.03 * (lvl - 5))
+	spawn_every = max(2.5, 7.5 - 0.5 * lvl)
+	if lvl >= 3 and not is_boss_level() and randf() < 0.6:
+		modifier = MODIFIERS.keys()[randi() % MODIFIERS.size()]
+		match modifier:
+			"GOLD RUSH":
+				gold_mult = 2.0
+			"SWARM":
+				enemy_cap += 3
+				spawn_every *= 0.6
+			"ELITE FLOOR":
+				tough_chance += 0.3
+				orc_chance += 0.15
+				gold_mult = 1.5
 	spawn_timer = spawn_every
 	for i in min(1 + lvl, 8):
 		var c := _pick_cell(field, 7)
 		if c != NO_CELL:
 			_spawn_enemy(c, 1.2, "goblin" if (i == 0 and lvl >= 2) else "")
-	if lvl == Story.BOSS_LEVEL:
+	if is_boss_level():
 		boss = _spawn_enemy(_pick_cell(field, 9), 1.5, "king")
 
 	if lvl >= 2:
 		_spawn_powerup(_pick_cell(field, 4))
+	if modifier == "BLESSED":
+		for i in 3:
+			_spawn_powerup(_pick_cell(field, 3))
 	power_timer = randf_range(9.0, 14.0)
 	_refresh_dist()
 
@@ -383,7 +423,11 @@ func _fit_camera() -> void:
 
 func _spawn_enemy(c: Vector2i, delay: float, kind: String = ""):
 	if kind == "":
-		if randf() < goblin_chance:
+		if randf() < orc_chance:
+			kind = "orc"
+		elif randf() < skeleton_chance:
+			kind = "skeleton"
+		elif randf() < goblin_chance:
 			kind = "goblin"
 		elif randf() < tough_chance:
 			kind = "big"
@@ -471,17 +515,10 @@ func player_arrived() -> void:
 		if player.alive:
 			player.bounce_back()
 		return
-	if coins.has(c):
-		coins[c].collect()
-		GameData.sfx("coin", true)
-		burst(player.position + Vector2(0, -6), Color(1, 0.86, 0.3), 10, {"speed": 110.0, "size": 2.5, "life": 0.5})
-		coins.erase(c)
-		coins_got += 1
-		add_score(10, player.position)
-		if player.add_charge():
-			float_text(player.position + Vector2(0, -14), "BLAST READY!", Color(1, 0.88, 0.35))
-		if coins_got >= coins_total and boss == null:
-			_open_portal("PORTAL OPEN!")
+	_collect_coin(c)
+	if "magnet" in GameData.skills:
+		for d in DIRS:
+			_collect_coin(c + d)
 	if powerups.has(c):
 		_take_powerup(c)
 	if c == portal_cell:
@@ -491,13 +528,56 @@ func player_arrived() -> void:
 			float_text(player.position, "Defeat the king first" if boss != null else "Collect all coins first", Color.WHITE)
 
 
+func _collect_coin(c: Vector2i) -> void:
+	if not coins.has(c):
+		return
+	var coin = coins[c]
+	coins.erase(c)
+	if c != player.cell:
+		var tw: Tween = coin.create_tween()
+		tw.tween_property(coin, "position", player.position, 0.12)
+		tw.tween_callback(coin.collect)
+	else:
+		coin.collect()
+	GameData.sfx("coin", true)
+	burst(player.position + Vector2(0, -6), Color(1, 0.86, 0.3), 10, {"speed": 110.0, "size": 2.5, "life": 0.5})
+	_fx("spark", player.position + Vector2(0, -10), Color(1, 0.9, 0.4), {"r1": 12.0, "life": 0.25})
+	coins_got += 1
+	add_score(10, player.position)
+	add_gold(3, player.position)
+	portal.light_rune()
+	if coins_got < coins_total:
+		GameData.sfx("rune", true)
+		_fx("ring", portal.position, GameData.pal().accent, {"r1": 26.0, "life": 0.4})
+	if player.add_charge():
+		float_text(player.position + Vector2(0, -14), "BLAST READY!", Color(1, 0.88, 0.35))
+	if coins_got >= coins_total and boss == null:
+		_open_portal("PORTAL OPEN!")
+
+
+func add_gold(n: int, at: Vector2) -> void:
+	n = int(round(n * gold_mult))
+	GameData.gold += n
+	gold_got += n
+	float_text(at + Vector2(0, 12), "+%d G" % n, Color(1, 0.78, 0.2))
+
+
 func _open_portal(title: String) -> void:
 	if portal.open:
 		return
 	portal.open = true
 	GameData.sfx("portal")
-	_fx("ring", portal.position, GameData.pal().accent, {"r1": 70.0, "life": 0.6})
-	var swirl := GameData.particles(GameData.pal().accent, 18, false, {"life": 1.0, "speed": 25.0, "gravity": Vector2(0, -50), "radius": 13.0, "size": 2.0})
+	GameData.sfx("warp")
+	shake = max(shake, 5.0)
+	var accent: Color = GameData.pal().accent
+	_fx("ring", portal.position, accent, {"r1": 90.0, "life": 0.7})
+	_fx("flash", portal.position, Color.WHITE, {"r1": 40.0, "life": 0.35})
+	burst(portal.position, accent, 30, {"speed": 220.0, "gravity": Vector2.ZERO, "drag": 200.0, "size": 3.5})
+	var swirl := GameData.particles(accent, 24, false, {"life": 0.9, "speed": 0.0, "gravity": Vector2.ZERO, "radius": 30.0, "size": 2.0})
+	swirl.radial_accel_min = -90.0
+	swirl.radial_accel_max = -60.0
+	swirl.tangential_accel_min = 60.0
+	swirl.tangential_accel_max = 90.0
 	swirl.position = portal.position
 	objects.add_child(swirl)
 	hud.show_banner(title, "Get to the exit", 1.6)
@@ -532,11 +612,18 @@ func _take_powerup(c: Vector2i) -> void:
 	float_text(player.position, GameData.POWER_NAMES[type], col)
 
 
-func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> void:
-	GameData.sfx("sword", true)
-	var col: Color = GameData.POWER_COLORS["fury"] if all_round else Color.WHITE
+func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool, col: Color = Color.WHITE) -> void:
+	var w := GameData.wpn()
+	GameData.sfx(w.sound, true)
+	if all_round and col == Color.WHITE:
+		col = GameData.POWER_COLORS["fury"]
 	if all_round or dir.y != 0:
 		_fx("slash", player.position + Vector2(0, -4), col, {"life": 0.16, "dir": Vector2(dir), "full": all_round})
+	if GameData.weapon == "hammer" and not all_round:
+		var at: Vector2 = cell_to_world(player.cell + dir)
+		_fx("shock", at, Color(1, 0.9, 0.7), {"r1": 40.0, "life": 0.4})
+		burst(at + Vector2(0, 10), Color(0.7, 0.6, 0.5), 12, {"speed": 120.0, "size": 3.0})
+		shake = max(shake, 6.0)
 	for e in enemies.duplicate():
 		if e.dead:
 			continue
@@ -550,6 +637,61 @@ func player_attack(cells: Array, dmg: int, dir: Vector2i, all_round: bool) -> vo
 				e.hit(dmg, knock)
 				shake = max(shake, 2.0)
 				break
+
+
+func player_spin() -> void:
+	var cells: Array = [player.cell]
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if dx != 0 or dy != 0:
+				cells.append(player.cell + Vector2i(dx, dy))
+	var col: Color = GameData.SKILLS.spin.color
+	GameData.sfx("spin")
+	_fx("ring", player.position, col, {"r1": 50.0, "life": 0.35})
+	burst(player.position, col, 18, {"speed": 160.0, "gravity": Vector2.ZERO, "drag": 200.0})
+	player_attack(cells, GameData.wpn().dmg + 1, Vector2i.ZERO, true, col)
+
+
+func cast_bolt(d: Vector2i) -> void:
+	GameData.sfx("bolt")
+	var c: Vector2i = player.cell
+	for i in 12:
+		var n := c + d
+		if is_wall(n):
+			break
+		c = n
+		if enemy_at(c) != null:
+			break
+	var col := Color("ff9a3d") if GameData.biome == "fire" else Color("7fe0ff")
+	var b = GFX.new()
+	b.kind = "bolt"
+	b.color = col
+	b.dir = Vector2(d)
+	b.position = player.position + Vector2(0, -6)
+	fx_layer.add_child(b)
+	var end := cell_to_world(c) + Vector2(0, -6)
+	var tw: Tween = b.create_tween()
+	tw.tween_property(b, "position", end, max(0.05, b.position.distance_to(end) / 560.0))
+	tw.tween_callback(func():
+		b.queue_free()
+		_bolt_explode(c, col))
+
+
+func _bolt_explode(c: Vector2i, col: Color) -> void:
+	var pos := cell_to_world(c)
+	GameData.sfx("bolt_hit", true)
+	_fx("explosion", pos, col, {"r1": 30.0, "r0": randf() * TAU, "life": 0.45})
+	burst(pos, col, 20, {"speed": 200.0, "gravity": Vector2.ZERO, "drag": 250.0, "size": 3.5})
+	shake = max(shake, 5.0)
+	for e in enemies.duplicate():
+		if e.dead:
+			continue
+		var dv: Vector2i = e.cell - c
+		if abs(dv.x) <= 1 and abs(dv.y) <= 1:
+			var knock := Vector2i.ZERO
+			if dv != Vector2i.ZERO:
+				knock = Vector2i(signi(dv.x), 0) if abs(dv.x) >= abs(dv.y) else Vector2i(0, signi(dv.y))
+			e.hit(2, knock)
 
 
 func tether_strike(from_pos: Vector2, to_pos: Vector2, from_cell: Vector2i, to_cell: Vector2i, overcharged: bool) -> void:
@@ -584,7 +726,12 @@ func enemy_killed(e, by_hazard: bool) -> void:
 	var goo: Color = p.goblin_goo if e.kind == "goblin" else p.goo
 	if e.kind == "king":
 		goo = Color(1, 0.85, 0.3)
-	GameData.sfx({"goblin": "goblin", "king": "explosion"}.get(e.kind, "slime"), true)
+	GameData.sfx({"goblin": "goblin", "king": "explosion", "skeleton": "bones", "orc": "orc"}.get(e.kind, "slime"), true)
+	if e.kind == "skeleton":
+		goo = Color(0.9, 0.88, 0.8)
+	elif e.kind == "orc":
+		goo = Color(0.45, 0.7, 0.3)
+	_fx("explosion", e.position, goo, {"r1": 40.0 if e.kind == "king" else 18.0, "r0": randf() * TAU, "life": 0.35})
 	burst(e.position, goo, 40 if e.kind == "king" else 14, {"speed": 320.0 if e.kind == "king" else 150.0, "size": 4.0})
 	_fx("splat", e.position + Vector2(0, 8), goo, {"r1": 22.0 if e.kind == "king" else 9.0, "r0": randf() * TAU, "life": 5.0}, true)
 	GameData.hitstop(0.25 if e.kind == "king" else 0.04)
@@ -595,6 +742,12 @@ func enemy_killed(e, by_hazard: bool) -> void:
 		for i in 12:
 			burst(e.position + Vector2(randf_range(-30, 30), randf_range(-30, 10)), Color(1, 0.85, 0.3), 6, {"speed": 200.0})
 		_open_portal("GLOB IS DEFEATED!")
+	add_gold({"slime": 1, "big": 2, "goblin": 2, "skeleton": 2, "orc": 4, "king": 30}.get(e.kind, 1), e.position)
+	if "vampire" in GameData.skills and kills % 8 == 0 and GameData.hp < GameData.max_hp:
+		GameData.hp += 1
+		GameData.sfx("heal")
+		_fx("ring", player.position, Color("ff5a6e"), {"r1": 34.0, "life": 0.4})
+		float_text(player.position, "LIFESTEAL +1", Color("ff5a6e"))
 	var pts := 50 if by_hazard else 25
 	if e.kind != "slime":
 		pts += 25
@@ -630,14 +783,21 @@ func _level_clear() -> void:
 	var lvl: int = GameData.level
 	var bonus: int = 100 * lvl + max(0, 60 - int(level_time)) * 2
 	GameData.total_score += bonus
+	var gold_bonus: int = 5 + 2 * lvl
+	GameData.gold += gold_bonus
+	gold_got += gold_bonus
 	GameData.record()
 	GameData.music("")
 	GameData.sfx("victory")
 	_fx("ring", player.position, GameData.pal().accent, {"r1": 90.0, "life": 0.6})
 	burst(portal.position, GameData.pal().accent, 30, {"speed": 180.0, "gravity": Vector2(0, -80)})
 	player.enter_portal(portal.position)
-	var body := "Coins  %d / %d\nEnemies defeated  %d\nTime  %d s\nClear bonus  +%d\n\nScore  %d" % [
-		coins_got, coins_total, kills, int(level_time), bonus, GameData.total_score]
+	get_tree().create_timer(0.45).timeout.connect(func():
+		GameData.sfx("warp")
+		_fx("flash", portal.position, Color.WHITE, {"r1": 70.0, "life": 0.5})
+		burst(portal.position, Color.WHITE, 24, {"speed": 260.0, "gravity": Vector2.ZERO, "drag": 300.0}))
+	var body := "Coins  %d / %d\nEnemies defeated  %d\nTime  %d s\nClear bonus  +%d\nGold earned  +%d\n\nScore  %d" % [
+		coins_got, coins_total, kills, int(level_time), bonus, gold_got, GameData.total_score]
 	if lvl == Story.BOSS_LEVEL and not GameData.story_seen.has("ending"):
 		GameData.story_seen["ending"] = true
 		await get_tree().create_timer(1.2).timeout
@@ -648,7 +808,7 @@ func _level_clear() -> void:
 				[["Endless Mode", _next_level], ["Main Menu", _to_menu]]))
 		return
 	await get_tree().create_timer(0.6).timeout
-	hud.show_overlay("LEVEL %d CLEAR!" % lvl, body, [["Next Level", _next_level], ["Main Menu", _to_menu]])
+	hud.show_overlay("LEVEL %d CLEAR!" % lvl, body, [["Visit the Shop", _next_level], ["Main Menu", _to_menu]])
 
 
 func game_over() -> void:
@@ -677,7 +837,7 @@ func toggle_pause() -> void:
 func _next_level() -> void:
 	GameData.level += 1
 	GameData.hp = min(GameData.max_hp, GameData.hp + 1)
-	GameData.go()
+	GameData.go("res://shop.tscn")
 
 
 func _restart_run() -> void:

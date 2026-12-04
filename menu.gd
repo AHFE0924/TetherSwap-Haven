@@ -67,12 +67,12 @@ func _ready() -> void:
 		"MOVE: WASD / ARROWS   SLASH: J OR X   TETHER: SPACE\n"
 		+ "Grab every coin to open the portal, then step in.\n"
 		+ "Space drops an anchor. Press again to zip back.\n"
-		+ "3 coins charge a blast. Knock enemies into pits!", 16))
+		+ "Earn gold, then buy weapons and skills in the shop!", 16))
 
 	select_biome(GameData.biome)
 	play.grab_focus()
 	GameData.music("menu")
-	var ver := _label("VERSION 4  ·  NEW ANIMATION", 16, 0.5)
+	var ver := _label("VERSION 5  ·  SHOP + SKILLS", 16, 0.5)
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	col.modulate.a = 0.0

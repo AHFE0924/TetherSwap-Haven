@@ -7,6 +7,8 @@ var pips: Control
 var level_label: Label
 var obj_label: Label
 var score_label: Label
+var gold_label: Label
+var skill_label: Label
 var chips := {}
 var banner: PanelContainer
 var banner_title: Label
@@ -94,6 +96,8 @@ func _build_bar() -> void:
 
 	score_label = _label("", 16)
 	row.add_child(score_label)
+	gold_label = _label("", 16, Color(1, 0.8, 0.25))
+	row.add_child(gold_label)
 
 	var chip_row := HBoxContainer.new()
 	chip_row.alignment = BoxContainer.ALIGNMENT_END
@@ -113,6 +117,11 @@ func _build_bar() -> void:
 
 func _build_hint() -> void:
 	hint = _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
+	skill_label = _label("", 16)
+	root.add_child(skill_label)
+	skill_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	skill_label.offset_top = -64
+	skill_label.offset_bottom = -40
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 8)
@@ -246,6 +255,15 @@ func refresh() -> void:
 		boss_bar.queue_redraw()
 	level_label.text = "LEVEL %d  ·  %s" % [GameData.level, game.map_name]
 	score_label.text = "SCORE  %05d" % GameData.total_score
+	gold_label.text = "GOLD  %d" % GameData.gold
+	var parts: Array = []
+	for id in ["spin", "bolt"]:
+		if id in GameData.skills:
+			var s: Dictionary = GameData.SKILLS[id]
+			var cd: float = pl.spin_cd if id == "spin" else pl.bolt_cd
+			parts.append("[%s] %s %s" % [s.key, s.name, "READY" if cd <= 0.0 else "%.1f" % cd])
+	skill_label.text = "   ".join(parts)
+	skill_label.visible = not parts.is_empty()
 	if game.boss != null:
 		obj_label.text = "DEFEAT THE KING"
 	elif game.portal.open:

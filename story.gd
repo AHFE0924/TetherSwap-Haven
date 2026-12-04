@@ -25,6 +25,7 @@ const LINES := {
 	3: [
 		["hero", "These slimes keep getting bigger. Glob must be feeding them the gold."],
 		["narrator", "Big slimes take two hits. Knock them into the pits for extra points."],
+		["hero", "And skeletons. Fast ones. Good thing the wizard sells sharper swords."],
 	],
 	4: [
 		["hero", "Four floors down. The air is getting {air}."],
@@ -34,6 +35,7 @@ const LINES := {
 	5: [
 		["narrator", "Halfway there. The power-ups of the old knights still glow in the dark."],
 		["hero", "Shield, haste, freeze, fury. Thanks, old friends."],
+		["narrator", "Orc warriors guard the lower halls. They are slow, but it takes four hits to bring one down."],
 	],
 	6: [
 		["goblin", "Glob is getting hungry! He says you will be dessert!"],

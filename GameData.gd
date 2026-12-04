@@ -11,6 +11,34 @@ var hp: int = START_HP
 var max_hp: int = START_HP
 var best_score: int = 0
 var best_level: int = 0
+var gold: int = 0
+var weapon: String = "sword"
+var owned: Array = ["sword"]
+var skills: Array = []
+var ward := false
+var lucky := false
+
+const WEAPONS := {
+	"sword": {"name": "RUSTY SWORD", "tex": "weapon_regular_sword", "dmg": 1, "cd": 0.3, "reach": 1, "wide": true, "price": 0, "sound": "sword", "desc": "Trusty and balanced"},
+	"katana": {"name": "KATANA", "tex": "weapon_katana", "dmg": 1, "cd": 0.15, "reach": 1, "wide": true, "price": 35, "sound": "sword", "desc": "Twice as fast"},
+	"spear": {"name": "SPEAR", "tex": "weapon_spear", "dmg": 2, "cd": 0.3, "reach": 2, "wide": false, "price": 45, "sound": "sword", "desc": "Hits 2 tiles ahead"},
+	"axe": {"name": "BATTLE AXE", "tex": "weapon_axe", "dmg": 2, "cd": 0.34, "reach": 1, "wide": true, "price": 55, "sound": "sword", "desc": "Double damage"},
+	"hammer": {"name": "BIG HAMMER", "tex": "weapon_big_hammer", "dmg": 3, "cd": 0.55, "reach": 1, "wide": true, "price": 80, "sound": "heavy", "desc": "Crush and shake"},
+	"golden": {"name": "GOLDEN SWORD", "tex": "weapon_golden_sword", "dmg": 3, "cd": 0.24, "reach": 2, "wide": true, "price": 140, "sound": "sword", "desc": "Legendary reach"},
+}
+const SKILLS := {
+	"spin": {"name": "WHIRLWIND", "key": "K", "cd": 4.0, "price": 40, "color": Color("c77dff"), "desc": "K: hit all around you"},
+	"bolt": {"name": "MAGIC BOLT", "key": "L", "cd": 2.5, "price": 50, "color": Color("ff9a3d"), "desc": "L: exploding bolt"},
+	"magnet": {"name": "COIN MAGNET", "price": 30, "color": Color("ffd23f"), "desc": "Grab coins nearby"},
+	"swift": {"name": "SWIFT BOOTS", "price": 35, "color": Color("7dffb0"), "desc": "Move faster"},
+	"vampire": {"name": "LIFESTEAL", "price": 60, "color": Color("ff5a6e"), "desc": "Heal every 8 kills"},
+}
+const ITEMS := {
+	"potion": {"name": "HEALTH POTION", "tex": "flask_red", "price": 15, "desc": "Restore 1 heart"},
+	"elixir": {"name": "HEART ELIXIR", "tex": "flask_big_red", "price": 60, "desc": "+1 max heart"},
+	"ward": {"name": "WARD POTION", "tex": "flask_blue", "price": 20, "desc": "Start next floor shielded"},
+	"lucky": {"name": "LUCKY BREW", "tex": "flask_yellow", "price": 25, "desc": "Double gold next floor"},
+}
 
 var PALETTES := {
 	"fire": {
@@ -79,6 +107,7 @@ func sprite_frames(anims: Dictionary) -> SpriteFrames:
 		for anim in anims:
 			sf.add_animation(anim)
 			sf.set_animation_speed(anim, 12.0 if anim == "run" else 7.0)
+			sf.set_animation_loop(anim, true)
 			for i in 4:
 				sf.add_frame(anim, load("res://anim/%s_f%d.png" % [anims[anim], i]))
 		_frames_cache[key] = sf
@@ -182,6 +211,16 @@ func new_run() -> void:
 	total_score = 0
 	max_hp = START_HP
 	hp = START_HP
+	gold = 0
+	weapon = "sword"
+	owned = ["sword"]
+	skills = []
+	ward = false
+	lucky = false
+
+
+func wpn() -> Dictionary:
+	return WEAPONS[weapon]
 
 
 func record() -> void:
@@ -209,6 +248,8 @@ func _setup_input() -> void:
 	_action("attack", [KEY_J, KEY_X])
 	_action("tether", [KEY_SPACE])
 	_action("pause", [KEY_ESCAPE, KEY_P])
+	_action("skill_spin", [KEY_K, KEY_C])
+	_action("skill_bolt", [KEY_L, KEY_V])
 
 
 func _action(action: String, keys: Array) -> void:

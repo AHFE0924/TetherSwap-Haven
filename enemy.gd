@@ -23,6 +23,7 @@ var dead := false
 var sprite: AnimatedSprite2D
 var sprite_home := Vector2.ZERO
 var move_tw: Tween
+var run_t := 0.0
 
 
 func setup(g, at: Vector2i, enemy_kind: String, delay: float) -> void:
@@ -54,6 +55,14 @@ func _ready() -> void:
 			hp = 2
 			size = 3.0
 			anims = {"idle": "goblin_idle_anim", "run": "goblin_run_anim"}
+		"skeleton":
+			hp = 2
+			size = 2.5
+			anims = {"idle": "skelet_idle_anim", "run": "skelet_run_anim"}
+		"orc":
+			hp = 4
+			size = 2.5
+			anims = {"idle": "orc_warrior_idle_anim", "run": "orc_warrior_run_anim"}
 		"big":
 			hp = 2
 			size = 2.5
@@ -80,6 +89,8 @@ func _ready() -> void:
 	add_child(sprite)
 	sprite.play("idle")
 	sprite.frame = randi() % 4
+	if GameData.level > 8:
+		hp += (GameData.level - 6) / 3 * (3 if kind == "king" else 1)
 	sprite_home = sprite.position
 	sprite_scale = sprite.scale
 	max_hp = hp
@@ -116,7 +127,7 @@ func _physics_process(delta: float) -> void:
 
 	if not frozen:
 		t += delta * (3.0 if kind == "king" else 6.0)
-		var amp: float = 0.03 if kind == "goblin" else 0.07
+		var amp: float = 0.03 if kind in ["goblin", "skeleton", "orc"] else 0.07
 		sprite.scale = sprite_scale * Vector2(1.0 + sin(t) * amp, 1.0 - sin(t) * amp)
 	if not game.playing:
 		return
@@ -137,10 +148,12 @@ func _physics_process(delta: float) -> void:
 			create_tween().tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			game.king_summon(cell)
 
+	if sprite.sprite_frames.has_animation("run"):
+		run_t = max(0.0, run_t - delta)
+		var moving: bool = windup > 0.0 or run_t > 0.0
+		sprite.play("run" if moving else "idle")
 	if kind == "goblin":
 		sprite.flip_h = game.player.position.x < position.x
-		var moving: bool = windup > 0.0 or charge_cd > 2.4
-		sprite.play("run" if moving else "idle")
 		charge_cd = max(0.0, charge_cd - delta)
 		if windup > 0.0:
 			windup -= delta
@@ -153,6 +166,8 @@ func _physics_process(delta: float) -> void:
 			windup = 0.45
 			charge_cd = 3.0
 			return
+	elif kind in ["skeleton", "orc"]:
+		sprite.flip_h = game.player.position.x < position.x
 	else:
 		sprite.flip_h = game.player.position.x > position.x
 
@@ -162,6 +177,10 @@ func _physics_process(delta: float) -> void:
 		var wait := 0.36 if near else 0.55
 		if kind == "king":
 			wait *= 1.8
+		elif kind == "skeleton":
+			wait *= 0.8
+		elif kind == "orc":
+			wait *= 1.5
 		elif kind != "slime":
 			wait *= 1.25
 		step_cd = wait * game.enemy_speed
@@ -230,6 +249,7 @@ func _charge() -> void:
 
 func _go(target: Vector2i, dur: float) -> void:
 	cell = target
+	run_t = 0.4
 	if move_tw:
 		move_tw.kill()
 	move_tw = create_tween().set_parallel(true)
@@ -254,6 +274,7 @@ func hit(dmg: int, knock: Vector2i) -> void:
 	flash = 0.1
 	_cancel_windup()
 	GameData.sfx("enemy_hit", true)
+	game._fx("spark", position + Vector2(randf_range(-6, 6), -10), Color(1, 0.95, 0.75), {"r1": 14.0, "r0": randf() * TAU, "life": 0.18})
 	game.burst(position + Vector2(0, -6), Color.WHITE, 6, {"speed": 120.0, "size": 2.0, "life": 0.3})
 	if kind == "king":
 		knock = Vector2i.ZERO
