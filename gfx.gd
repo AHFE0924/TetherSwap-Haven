@@ -1,6 +1,6 @@
 extends Node2D
 
-const ONE_SHOT := ["ring", "burst", "slash", "splat", "explosion", "spark", "shock", "flash"]
+const ONE_SHOT := ["ring", "burst", "slash", "splat", "explosion", "spark", "shock", "flash", "warn"]
 
 var kind := "ring"
 var color := Color.WHITE
@@ -77,6 +77,22 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"flash":
 			draw_circle(Vector2.ZERO, r1, Color(color, 0.8 * (1.0 - k)))
+		"bomb":
+			var blink: bool = fmod(t, max(0.06, 0.3 - t * 0.15)) < 0.05
+			draw_circle(Vector2(0, 10), 9.0, Color(0, 0, 0, 0.3))
+			draw_circle(Vector2(0, 2), 9.0, Color(1, 0.3, 0.3) if blink else Color(0.12, 0.12, 0.16))
+			draw_circle(Vector2(-3, -1), 2.5, Color(1, 1, 1, 0.5))
+			draw_line(Vector2(3, -6), Vector2(6, -11), Color(0.7, 0.6, 0.4), 2.0)
+			draw_circle(Vector2(6, -12), 2.0 + randf() * 1.5, Color(1, 0.85, 0.3))
+		"warn":
+			var pulse: float = 0.5 + 0.5 * sin(t * 18.0)
+			draw_rect(Rect2(-15, -15, 30, 30), Color(color, 0.15 + 0.15 * pulse))
+			draw_circle(Vector2.ZERO, 13.0 * k, Color(color, 0.45))
+			draw_rect(Rect2(-15, -15, 30, 30), Color(color, 0.8), false, 2.0)
+		"orb":
+			draw_circle(Vector2.ZERO, 8.0 + sin(t * 25.0), Color(color, 0.35))
+			draw_circle(Vector2.ZERO, 5.0, color)
+			draw_circle(Vector2.ZERO, 2.5, Color(1, 1, 1, 0.9))
 		"bolt":
 			var back := -dir.normalized()
 			for i in 6:

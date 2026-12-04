@@ -24,10 +24,21 @@ var sprite: AnimatedSprite2D
 var sprite_home := Vector2.ZERO
 var move_tw: Tween
 var run_t := 0.0
+var elite := false
+var burn_t := 0.0
+var chill_t := 0.0
+var poison_t := 0.0
+var dot_cd := 1.0
+var shoot_cd := 2.0
+var heal_cd := 3.0
+var phase := 1
+var slam_cd := 5.0
+var rain_cd := 3.0
 
 
-func setup(g, at: Vector2i, enemy_kind: String, delay: float) -> void:
+func setup(g, at: Vector2i, enemy_kind: String, delay: float, is_elite: bool = false) -> void:
 	game = g
+	elite = is_elite
 	cell = at
 	kind = enemy_kind
 	tough = kind == "big"
@@ -66,6 +77,17 @@ func _ready() -> void:
 		"big":
 			hp = 2
 			size = 2.5
+		"imp":
+			size = 2.0
+			anims = {"idle": "imp_idle_anim", "run": "imp_run_anim"}
+		"necro":
+			hp = 2
+			size = 2.5
+			anims = {"idle": "necromancer_anim"}
+		"shaman":
+			hp = 3
+			size = 2.5
+			anims = {"idle": "orc_shaman_idle_anim", "run": "orc_shaman_run_anim"}
 		"king":
 			hp = 14
 			size = 4.0
@@ -88,7 +110,10 @@ func _ready() -> void:
 		sprite.modulate = Color(1.0, 0.85, 0.4)
 	add_child(sprite)
 	sprite.play("idle")
-	sprite.frame = randi() % 4
+	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("idle")
+	if elite:
+		hp = hp * 2 + 1
+		sprite.scale *= 1.3
 	if GameData.level > 8:
 		hp += (GameData.level - 6) / 3 * (3 if kind == "king" else 1)
 	sprite_home = sprite.position
@@ -107,6 +132,10 @@ func _ready() -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, {"slime": 9.0, "king": 22.0}.get(kind, 12.0), Color(0, 0, 0, 0.35))
+	if elite:
+		var pulse: float = 0.5 + 0.5 * sin(t * 1.5)
+		draw_arc(Vector2.ZERO, 16.0 + pulse * 3.0, 0.0, TAU, 32, Color(1, 0.8, 0.2, 0.5 + 0.4 * pulse), 3.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _physics_process(delta: float) -> void:
@@ -122,8 +151,18 @@ func _physics_process(delta: float) -> void:
 		modulate = Color(0.55, 0.85, 1.4)
 	elif windup > 0.0:
 		modulate = Color(1.9, 0.6, 0.6)
+	elif burn_t > 0.0:
+		modulate = Color(1.6, 0.8, 0.5)
+	elif chill_t > 0.0:
+		modulate = Color(0.6, 0.9, 1.6)
+	elif poison_t > 0.0:
+		modulate = Color(0.6, 1.4, 0.5)
+	elif elite:
+		modulate = Color(1.2, 1.1, 0.8)
 	else:
 		modulate = Color.WHITE
+	if elite:
+		queue_redraw()
 
 	if not frozen:
 		t += delta * (3.0 if kind == "king" else 6.0)
@@ -131,6 +170,16 @@ func _physics_process(delta: float) -> void:
 		sprite.scale = sprite_scale * Vector2(1.0 + sin(t) * amp, 1.0 - sin(t) * amp)
 	if not game.playing:
 		return
+	if burn_t > 0.0 or poison_t > 0.0:
+		dot_cd -= delta
+		if dot_cd <= 0.0:
+			dot_cd = 1.0
+			_dot(Color(1, 0.55, 0.2) if burn_t > 0.0 else Color(0.5, 1, 0.4))
+			if dead:
+				return
+	burn_t = max(0.0, burn_t - delta)
+	poison_t = max(0.0, poison_t - delta)
+	chill_t = max(0.0, chill_t - delta)
 	if spawn_t > 0.0:
 		spawn_t -= delta
 		return
@@ -141,9 +190,24 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if kind == "king":
+		if phase == 1 and hp <= max_hp / 2:
+			phase = 2
+			sprite_scale *= 1.1
+			sprite.modulate = Color(1.0, 0.55, 0.35)
+			game.boss_enraged()
+		slam_cd -= delta
+		if slam_cd <= 0.0:
+			slam_cd = 6.0 if phase == 1 else 4.0
+			_slam()
+			return
+		if phase == 2:
+			rain_cd -= delta
+			if rain_cd <= 0.0:
+				rain_cd = 3.5
+				game.slime_rain()
 		summon_cd -= delta
 		if summon_cd <= 0.0:
-			summon_cd = 7.0
+			summon_cd = 9.0 if phase == 1 else 6.0
 			scale = Vector2(1.3, 0.7)
 			create_tween().tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			game.king_summon(cell)
@@ -166,8 +230,24 @@ func _physics_process(delta: float) -> void:
 			windup = 0.45
 			charge_cd = 3.0
 			return
-	elif kind in ["skeleton", "orc"]:
+	elif kind in ["skeleton", "orc", "imp", "necro", "shaman"]:
 		sprite.flip_h = game.player.position.x < position.x
+		if kind == "necro":
+			shoot_cd -= delta
+			if windup > 0.0:
+				windup -= delta
+				if windup <= 0.0:
+					game.enemy_shot(position + Vector2(0, -10), Vector2(charge_dir))
+					shoot_cd = 2.5
+				return
+			if shoot_cd <= 0.0 and _lined_up(7, false):
+				windup = 0.5
+				return
+		elif kind == "shaman":
+			heal_cd -= delta
+			if heal_cd <= 0.0:
+				heal_cd = 4.0
+				game.shaman_heal(self)
 	else:
 		sprite.flip_h = game.player.position.x > position.x
 
@@ -176,13 +256,19 @@ func _physics_process(delta: float) -> void:
 		var near: bool = int(game.dist.get(cell, 99)) <= 4
 		var wait := 0.36 if near else 0.55
 		if kind == "king":
-			wait *= 1.8
+			wait *= 1.8 if phase == 1 else 1.1
+		elif kind == "imp":
+			wait *= 0.6
+		elif kind in ["necro", "shaman"]:
+			wait *= 1.4
 		elif kind == "skeleton":
 			wait *= 0.8
 		elif kind == "orc":
 			wait *= 1.5
 		elif kind != "slime":
 			wait *= 1.25
+		if chill_t > 0.0:
+			wait *= 1.8
 		step_cd = wait * game.enemy_speed
 		_step()
 
@@ -216,17 +302,64 @@ func _step() -> void:
 
 
 func _can_charge() -> bool:
+	return _lined_up(CHARGE_RANGE, true)
+
+
+func _lined_up(reach: int, walk: bool) -> bool:
 	var dv: Vector2i = game.player.cell - cell
 	if dv == Vector2i.ZERO or (dv.x != 0 and dv.y != 0):
 		return false
 	var n: int = abs(dv.x) + abs(dv.y)
-	if n < 2 or n > CHARGE_RANGE:
+	if n < 2 or n > reach:
 		return false
 	charge_dir = Vector2i(signi(dv.x), signi(dv.y))
 	for i in range(1, n):
-		if not game.enemy_can_enter(cell + charge_dir * i, self):
+		var c: Vector2i = cell + charge_dir * i
+		if game.is_wall(c) or (walk and not game.enemy_can_enter(c, self)):
 			return false
 	return true
+
+
+func _slam() -> void:
+	var cells: Array = []
+	var r := 1 if phase == 1 else 2
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			if abs(dx) + abs(dy) <= r + 1:
+				cells.append(cell + Vector2i(dx, dy))
+	game.telegraph(cells, 0.9, 1)
+	stun = 1.2
+	var tw := create_tween()
+	tw.tween_property(sprite, "position:y", sprite_home.y - 26.0, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(sprite, "position:y", sprite_home.y, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+func apply_status(s: String) -> void:
+	if dead:
+		return
+	match s:
+		"burn":
+			if burn_t <= 0.0:
+				GameData.sfx("burn", true)
+				dot_cd = 1.0
+			burn_t = 3.0
+		"poison":
+			if poison_t <= 0.0:
+				GameData.sfx("poison", true)
+				dot_cd = 1.0
+			poison_t = 4.0
+		"chill":
+			if chill_t <= 0.0:
+				GameData.sfx("chill", true)
+			chill_t = 3.0
+
+
+func _dot(col: Color) -> void:
+	flash = 0.06
+	game.burst(position + Vector2(0, -10), col, 6, {"speed": 60.0, "gravity": Vector2(0, -60), "size": 2.5, "life": 0.5})
+	hp -= 1
+	if hp <= 0:
+		die(false)
 
 
 func _charge() -> void:

@@ -32,12 +32,14 @@ var haste := 0.0
 var fury := 0.0
 var spin_cd := 0.0
 var bolt_cd := 0.0
+var roll_cd := 0.0
 var blade := 19.0
 
 var active_anchor: Node2D = null
 var anchor_cell := Vector2i.ZERO
 var queued := Vector2i.ZERO
 var pending_tether := false
+var pending_roll := false
 
 var sprite: Node2D
 var body: AnimatedSprite2D
@@ -119,6 +121,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		spin()
 	elif event.is_action_pressed("skill_bolt"):
 		bolt()
+	elif event.is_action_pressed("dodge"):
+		pending_roll = true
+	elif event.is_action_pressed("bomb"):
+		if GameData.bombs > 0:
+			game.place_bomb(cell)
 	elif event.is_action_pressed("tether"):
 		pending_tether = true
 	else:
@@ -134,6 +141,7 @@ func _physics_process(delta: float) -> void:
 	fury = max(0.0, fury - delta)
 	spin_cd = max(0.0, spin_cd - delta)
 	bolt_cd = max(0.0, bolt_cd - delta)
+	roll_cd = max(0.0, roll_cd - delta)
 	t += delta
 	var breath: float = 0.0 if is_moving else sin(t * 3.5) * 0.035
 	sprite.scale = sprite_scale * Vector2(flip * (1.0 + breath), 1.0 - breath)
@@ -154,6 +162,11 @@ func _physics_process(delta: float) -> void:
 	if pending_tether:
 		pending_tether = false
 		tether()
+		if is_moving:
+			return
+	if pending_roll:
+		pending_roll = false
+		roll()
 		if is_moving:
 			return
 	var d := queued
@@ -262,6 +275,39 @@ func bolt() -> void:
 	tw.tween_property(sprite, "position", sprite_home, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+func roll() -> void:
+	if roll_cd > 0.0:
+		return
+	var target := cell
+	for i in 2:
+		var c := target + facing
+		if game.is_wall(c) or game.is_hazard(c) or game.enemy_at(c) != null:
+			break
+		target = c
+	if target == cell:
+		return
+	roll_cd = 0.6 if "acrobat" in GameData.perks else 1.2
+	is_moving = true
+	dashing = true
+	prev_cell = cell
+	cell = target
+	game.player_cell_changed()
+	GameData.sfx("dodge", true)
+	game.burst(position + Vector2(0, 12), Color(0.85, 0.8, 0.75, 0.7), 8, {"speed": 60.0, "gravity": Vector2(0, -20), "life": 0.4, "size": 3.0, "dir": -Vector2(facing), "spread": 50.0})
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "position", game.cell_to_world(cell), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	sprite.rotation = 0.0
+	tw.tween_property(sprite, "rotation", TAU * (flip if facing.x != 0 else 1.0), 0.2)
+	tw.chain().tween_callback(func():
+		dashing = false
+		is_moving = false
+		sprite.rotation = 0.0
+		invuln = max(invuln, 0.1)
+		game.player_arrived())
+	for i in 3:
+		get_tree().create_timer(i * 0.05).timeout.connect(_ghost)
+
+
 func tether() -> void:
 	if active_anchor == null:
 		anchor_cell = cell
@@ -337,6 +383,13 @@ func take_damage(amount: int) -> bool:
 		shield = false
 		invuln = 0.8
 		game.on_shield_break()
+		return true
+	if GameData.hp - amount <= 0 and "laststand" in GameData.perks and not game.laststand_used:
+		game.laststand_used = true
+		GameData.hp = 1
+		invuln = 1.5
+		game.on_player_hurt()
+		game.float_text(position, "LAST STAND!", Color(1, 0.85, 0.3))
 		return true
 	GameData.hp -= amount
 	invuln = 1.2

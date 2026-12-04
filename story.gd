@@ -31,6 +31,7 @@ const LINES := {
 		["hero", "Four floors down. The air is getting {air}."],
 		["king", "Little knight... every coin you take, I will simply eat again."],
 		["hero", "He can talk?! Great. Just great."],
+		["narrator", "Necromancers fire curses in straight lines. Imps swarm in packs. Shift rolls you out of danger."],
 	],
 	5: [
 		["narrator", "Halfway there. The power-ups of the old knights still glow in the dark."],
@@ -40,6 +41,7 @@ const LINES := {
 	6: [
 		["goblin", "Glob is getting hungry! He says you will be dessert!"],
 		["hero", "Then he is about to get a very bad stomach ache."],
+		["narrator", "Orc shamans heal the monsters around them. Take them out first. Glowing elites carry treasure."],
 	],
 	7: [
 		["hero", "One more floor. I can hear him gurgling down there."],
@@ -49,6 +51,7 @@ const LINES := {
 		["king", "So. The last Tether Knight. You came all this way to be my snack?"],
 		["hero", "I came for the gold. And the Keep. Mostly the Keep."],
 		["king", "Then come and take it! My children, FEAST!"],
+		["narrator", "Glob slams the floor around him. Watch for red tiles, and get ready for his second phase!"],
 		["narrator", "Defeat Glob the Slime King to open the final gate!"],
 	],
 }

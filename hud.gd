@@ -116,7 +116,7 @@ func _build_bar() -> void:
 
 
 func _build_hint() -> void:
-	hint = _label("MOVE: WASD / ARROWS    SLASH: J OR X    TETHER: SPACE    PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
+	hint = _label("MOVE: WASD   SLASH: J   TETHER: SPACE   ROLL: SHIFT   BOMB: B   PAUSE: ESC", 16, Color(GameData.pal().text, 0.6))
 	skill_label = _label("", 16)
 	root.add_child(skill_label)
 	skill_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 8)
@@ -147,7 +147,7 @@ func _draw_boss_bar() -> void:
 		return
 	var w := boss_bar.size.x
 	var gold := Color(1, 0.82, 0.3)
-	boss_bar.draw_string(GameData.pixel_font(), Vector2(0, 14), "GLOB THE SLIME KING", HORIZONTAL_ALIGNMENT_CENTER, w, 16, gold)
+	boss_bar.draw_string(GameData.pixel_font(), Vector2(0, 14), "GLOB THE SLIME KING" + ("  -  ENRAGED" if b.phase == 2 else ""), HORIZONTAL_ALIGNMENT_CENTER, w, 16, gold)
 	boss_bar.draw_rect(Rect2(0, 22, w, 16), Color(0, 0, 0, 0.7))
 	boss_bar.draw_rect(Rect2(2, 24, (w - 4) * float(b.hp) / b.max_hp, 12), Color("e0404f"))
 	boss_bar.draw_rect(Rect2(2, 24, (w - 4) * float(b.hp) / b.max_hp, 4), Color("ff8a94"))
@@ -256,14 +256,14 @@ func refresh() -> void:
 	level_label.text = "LEVEL %d  ·  %s" % [GameData.level, game.map_name]
 	score_label.text = "SCORE  %05d" % GameData.total_score
 	gold_label.text = "GOLD  %d" % GameData.gold
-	var parts: Array = []
+	var parts: Array = ["[SHIFT] ROLL %s" % ("READY" if pl.roll_cd <= 0.0 else "%.1f" % pl.roll_cd), "[B] BOMBS %d" % GameData.bombs]
 	for id in ["spin", "bolt"]:
 		if id in GameData.skills:
 			var s: Dictionary = GameData.SKILLS[id]
 			var cd: float = pl.spin_cd if id == "spin" else pl.bolt_cd
 			parts.append("[%s] %s %s" % [s.key, s.name, "READY" if cd <= 0.0 else "%.1f" % cd])
 	skill_label.text = "   ".join(parts)
-	skill_label.visible = not parts.is_empty()
+	skill_label.visible = true
 	if game.boss != null:
 		obj_label.text = "DEFEAT THE KING"
 	elif game.portal.open:

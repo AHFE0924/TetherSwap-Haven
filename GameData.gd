@@ -17,6 +17,32 @@ var owned: Array = ["sword"]
 var skills: Array = []
 var ward := false
 var lucky := false
+var bombs := 0
+var perks: Array = []
+var run_kills := 0
+var souls := 0
+var upgrades := {}
+var daily := false
+var daily_best := 0
+
+const PERKS := {
+	"sharp": {"name": "SHARP EDGE", "desc": "+1 weapon damage"},
+	"quick": {"name": "QUICK HANDS", "desc": "Attack 30% faster"},
+	"thorns": {"name": "THORNS", "desc": "Enemies that touch you take damage"},
+	"elemental": {"name": "ELEMENTAL BLADE", "desc": "Slashes burn or chill enemies"},
+	"venom": {"name": "VENOM", "desc": "Slashes poison enemies"},
+	"bomber": {"name": "DEMOLITION", "desc": "+3 bombs, bigger blasts"},
+	"acrobat": {"name": "ACROBAT", "desc": "Roll cooldown halved"},
+	"greed": {"name": "GREED", "desc": "+50% gold"},
+	"tough": {"name": "IRON HEART", "desc": "+1 max heart and heal"},
+	"laststand": {"name": "LAST STAND", "desc": "Survive one deadly hit per floor"},
+}
+const UPGRADES := {
+	"vigor": {"name": "VIGOR", "desc": "+1 starting heart", "max": 2, "cost": 25},
+	"purse": {"name": "FAT PURSE", "desc": "+20 starting gold", "max": 3, "cost": 15},
+	"satchel": {"name": "BOMB SATCHEL", "desc": "+1 starting bomb", "max": 3, "cost": 15},
+	"aegis": {"name": "AEGIS", "desc": "Start runs with a shield", "max": 1, "cost": 40},
+}
 
 const WEAPONS := {
 	"sword": {"name": "RUSTY SWORD", "tex": "weapon_regular_sword", "dmg": 1, "cd": 0.3, "reach": 1, "wide": true, "price": 0, "sound": "sword", "desc": "Trusty and balanced"},
@@ -38,6 +64,7 @@ const ITEMS := {
 	"elixir": {"name": "HEART ELIXIR", "tex": "flask_big_red", "price": 60, "desc": "+1 max heart"},
 	"ward": {"name": "WARD POTION", "tex": "flask_blue", "price": 20, "desc": "Start next floor shielded"},
 	"lucky": {"name": "LUCKY BREW", "tex": "flask_yellow", "price": 25, "desc": "Double gold next floor"},
+	"bomb": {"name": "BOMB", "tex": "", "price": 12, "desc": "B: drop a bomb"},
 }
 
 var PALETTES := {
@@ -108,8 +135,10 @@ func sprite_frames(anims: Dictionary) -> SpriteFrames:
 			sf.add_animation(anim)
 			sf.set_animation_speed(anim, 12.0 if anim == "run" else 7.0)
 			sf.set_animation_loop(anim, true)
-			for i in 4:
+			var i := 0
+			while ResourceLoader.exists("res://anim/%s_f%d.png" % [anims[anim], i]):
 				sf.add_frame(anim, load("res://anim/%s_f%d.png" % [anims[anim], i]))
+				i += 1
 		_frames_cache[key] = sf
 	return _frames_cache[key]
 var _music: AudioStreamPlayer
@@ -209,28 +238,73 @@ func pal() -> Dictionary:
 func new_run() -> void:
 	level = 1
 	total_score = 0
-	max_hp = START_HP
-	hp = START_HP
-	gold = 0
 	weapon = "sword"
 	owned = ["sword"]
 	skills = []
-	ward = false
+	ward = upg("aegis") > 0
 	lucky = false
+	bombs = 1 + upg("satchel")
+	perks = []
+	run_kills = 0
+	max_hp = START_HP + upg("vigor")
+	hp = max_hp
+	gold = 20 * upg("purse")
+	daily = false
+	seed(randi())
+
+
+func upg(id: String) -> int:
+	return int(upgrades.get(id, 0))
+
+
+func upgrade_cost(id: String) -> int:
+	return UPGRADES[id].cost * (upg(id) + 1)
+
+
+func start_daily() -> void:
+	new_run()
+	daily = true
+	seed(daily_seed())
+
+
+func daily_seed() -> int:
+	return hash(Time.get_date_string_from_system())
+
+
+func earn_souls(n: int) -> void:
+	souls += n
+	save()
 
 
 func wpn() -> Dictionary:
-	return WEAPONS[weapon]
+	var w: Dictionary = WEAPONS[weapon].duplicate()
+	if "sharp" in perks:
+		w.dmg += 1
+	if "quick" in perks:
+		w.cd *= 0.7
+	return w
+
+
+func element() -> String:
+	return "burn" if biome == "fire" else "chill"
 
 
 func record() -> void:
-	if total_score > best_score or level > best_level:
-		best_score = max(best_score, total_score)
-		best_level = max(best_level, level)
-		var cfg := ConfigFile.new()
-		cfg.set_value("best", "score", best_score)
-		cfg.set_value("best", "level", best_level)
-		cfg.save(SAVE_PATH)
+	best_score = max(best_score, total_score)
+	best_level = max(best_level, level)
+	if daily:
+		daily_best = max(daily_best, total_score)
+	save()
+
+
+func save() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("best", "score", best_score)
+	cfg.set_value("best", "level", best_level)
+	cfg.set_value("meta", "souls", souls)
+	cfg.set_value("meta", "upgrades", upgrades)
+	cfg.set_value("daily", Time.get_date_string_from_system(), daily_best)
+	cfg.save(SAVE_PATH)
 
 
 func _load() -> void:
@@ -238,6 +312,9 @@ func _load() -> void:
 	if cfg.load(SAVE_PATH) == OK:
 		best_score = int(cfg.get_value("best", "score", 0))
 		best_level = int(cfg.get_value("best", "level", 0))
+		souls = int(cfg.get_value("meta", "souls", 0))
+		upgrades = cfg.get_value("meta", "upgrades", {})
+		daily_best = int(cfg.get_value("daily", Time.get_date_string_from_system(), 0))
 
 
 func _setup_input() -> void:
@@ -250,6 +327,8 @@ func _setup_input() -> void:
 	_action("pause", [KEY_ESCAPE, KEY_P])
 	_action("skill_spin", [KEY_K, KEY_C])
 	_action("skill_bolt", [KEY_L, KEY_V])
+	_action("dodge", [KEY_SHIFT, KEY_I])
+	_action("bomb", [KEY_B, KEY_U])
 
 
 func _action(action: String, keys: Array) -> void:

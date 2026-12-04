@@ -178,7 +178,10 @@ func _show_tab(key: String) -> void:
 			for id in GameData.ITEMS:
 				var it: Dictionary = GameData.ITEMS[id]
 				var done: bool = (id == "ward" and GameData.ward) or (id == "lucky" and GameData.lucky) or (id == "elixir" and GameData.max_hp >= GameData.HP_CAP)
-				grid.add_child(_card(_tex(it.tex), it.name, it.desc, "READY" if done else "%d G" % it.price, done, _buy_item.bind(id)))
+				var price := "%d G" % it.price
+				if id == "bomb":
+					price += "  (HAVE %d)" % GameData.bombs
+				grid.add_child(_card(_tex(it.tex) if it.tex != "" else null, it.name, it.desc, "READY" if done else price, done, _buy_item.bind(id), Color(1, 0.5, 0.25)))
 
 
 func _tex(file: String) -> Texture2D:
@@ -315,6 +318,8 @@ func _buy_item(id: String, b: Button) -> void:
 			GameData.ward = true
 		"lucky":
 			GameData.lucky = true
+		"bomb":
+			GameData.bombs += 1
 	_say("Bottoms up! %s." % it.desc)
 	_show_tab(tab)
 

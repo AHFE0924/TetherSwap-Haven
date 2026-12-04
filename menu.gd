@@ -7,6 +7,9 @@ var wall: Control
 var torches: Array = []
 var time := 0.0
 var embers: CPUParticles2D
+var upg_panel: Control
+var upg_list: VBoxContainer
+var souls_label: Label
 
 
 func _ready() -> void:
@@ -42,8 +45,12 @@ func _ready() -> void:
 	title_row.add_child(_torch())
 
 	col.add_child(_label("Glob the Slime King stole the gold. Only one knight is left.", 16))
+	var info := "Souls: %d" % GameData.souls
 	if GameData.best_score > 0:
-		col.add_child(_label("Best run: %d points - level %d" % [GameData.best_score, GameData.best_level], 16, 0.7))
+		info = "Best run: %d points - level %d   ·   %s" % [GameData.best_score, GameData.best_level, info]
+	if GameData.daily_best > 0:
+		info += "   ·   Daily best: %d" % GameData.daily_best
+	col.add_child(_label(info, 16, 0.7))
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -59,20 +66,37 @@ func _ready() -> void:
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play.add_theme_font_size_override("font_size", 24)
 	play.pressed.connect(_on_play_pressed)
-	col.add_child(play)
+	var play_row := HBoxContainer.new()
+	play_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	play_row.add_theme_constant_override("separation", 16)
+	col.add_child(play_row)
+	var daily := Button.new()
+	daily.text = "DAILY RUN"
+	daily.custom_minimum_size = Vector2(200, 60)
+	daily.pressed.connect(func():
+		GameData.start_daily()
+		GameData.go("res://main.tscn"))
+	play_row.add_child(daily)
+	play_row.add_child(play)
+	var upg := Button.new()
+	upg.text = "UPGRADES"
+	upg.custom_minimum_size = Vector2(200, 60)
+	upg.pressed.connect(_open_upgrades)
+	play_row.add_child(upg)
 
 	var help := PanelContainer.new()
 	col.add_child(help)
 	help.add_child(_label(
-		"MOVE: WASD / ARROWS   SLASH: J OR X   TETHER: SPACE\n"
+		"MOVE: WASD   SLASH: J   TETHER: SPACE   ROLL: SHIFT   BOMB: B\n"
 		+ "Grab every coin to open the portal, then step in.\n"
 		+ "Space drops an anchor. Press again to zip back.\n"
-		+ "Earn gold, then buy weapons and skills in the shop!", 16))
+		+ "Pick perks, shop between floors, spend souls on upgrades!", 16))
 
 	select_biome(GameData.biome)
 	play.grab_focus()
 	GameData.music("menu")
-	var ver := _label("VERSION 5  ·  SHOP + SKILLS", 16, 0.5)
+	_build_upgrades()
+	var ver := _label("VERSION 6  ·  ROGUELIKE UPDATE", 16, 0.5)
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	col.modulate.a = 0.0
@@ -176,6 +200,89 @@ func select_biome(b: String) -> void:
 	title.add_theme_color_override("font_color", p.accent)
 	for key in cards:
 		cards[key].set_pressed_no_signal(key == b)
+
+
+func _build_upgrades() -> void:
+	upg_panel = Control.new()
+	upg_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	upg_panel.visible = false
+	add_child(upg_panel)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	upg_panel.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	upg_panel.add_child(center)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", GameData.stone_box("panel", 18))
+	center.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
+	var head := _label("PERMANENT UPGRADES", 32)
+	head.add_theme_color_override("font_color", GameData.pal().accent)
+	col.add_child(head)
+	col.add_child(_label("Earn souls when a run ends. Upgrades last forever.", 16, 0.7))
+	souls_label = _label("", 24)
+	souls_label.add_theme_color_override("font_color", Color(0.7, 0.85, 1))
+	col.add_child(souls_label)
+	upg_list = VBoxContainer.new()
+	upg_list.add_theme_constant_override("separation", 10)
+	col.add_child(upg_list)
+	var close := Button.new()
+	close.text = "BACK"
+	close.custom_minimum_size = Vector2(200, 46)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.pressed.connect(func(): upg_panel.visible = false)
+	col.add_child(close)
+
+
+func _open_upgrades() -> void:
+	upg_panel.visible = true
+	upg_panel.modulate.a = 0.0
+	create_tween().tween_property(upg_panel, "modulate:a", 1.0, 0.2)
+	_fill_upgrades()
+
+
+func _fill_upgrades() -> void:
+	souls_label.text = "SOULS  %d" % GameData.souls
+	for c in upg_list.get_children():
+		c.queue_free()
+	for id in GameData.UPGRADES:
+		var u: Dictionary = GameData.UPGRADES[id]
+		var lvl := GameData.upg(id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		upg_list.add_child(row)
+		var text := _label("%s  %d/%d\n%s" % [u.name, lvl, u.max, u.desc], 16)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		text.custom_minimum_size = Vector2(380, 0)
+		row.add_child(text)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(170, 46)
+		if lvl >= u.max:
+			b.text = "MAXED"
+			b.disabled = true
+		else:
+			b.text = "%d SOULS" % GameData.upgrade_cost(id)
+			b.pressed.connect(_buy_upgrade.bind(id))
+		row.add_child(b)
+
+
+func _buy_upgrade(id: String) -> void:
+	var cost := GameData.upgrade_cost(id)
+	if GameData.souls < cost:
+		GameData.sfx("error")
+		return
+	GameData.souls -= cost
+	GameData.upgrades[id] = GameData.upg(id) + 1
+	GameData.save()
+	GameData.sfx("upgrade")
+	var p := GameData.particles(Color(0.7, 0.85, 1), 30, true, {"speed": 240.0, "gravity": Vector2(0, 300), "size": 4.0})
+	p.position = souls_label.global_position + souls_label.size / 2.0
+	add_child(p)
+	_fill_upgrades()
 
 
 func _on_play_pressed() -> void:
